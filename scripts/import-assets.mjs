@@ -21,13 +21,14 @@ const SRC = path.join(ROOT, "brand");
 const OUT = path.join(ROOT, "public", "brand");
 const MANIFEST = path.join(ROOT, "content", "assets.ts");
 
-/** Năm nhóm, mỗi nhóm một vai trò khác nhau trên trang. */
+/** Sáu nhóm, mỗi nhóm một vai trò khác nhau trên trang. */
 const GROUPS = [
   ["textures", "Vân giấy / hoạ tiết lặp, trải kín nền section"],
   ["backgrounds", "Ảnh nền full-bleed của một section"],
   ["elements", "Hoạ tiết rời (hoa, ruy băng, con dấu) — nền trong suốt"],
   ["dividers", "Dải ngăn giữa hai section, lặp theo chiều ngang"],
   ["masks", "Mặt nạ cắt mép nền section (giấy xé) — SVG, phần đen là phần giữ lại"],
+  ["sprites", "Atlas chuyển động: nhiều khung hình xếp lưới trên một ảnh (chim đập cánh, hoa nở)"],
 ];
 
 const ALLOWED = new Set([".webp", ".png", ".jpg", ".jpeg", ".svg", ".avif"]);

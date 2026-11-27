@@ -23,6 +23,7 @@ export type SectionId =
   | "weddingInfo"
   | "agenda"
   | "dresscode"
+  | "venue"
   | "rsvp"
   | "thankYou";
 
@@ -30,14 +31,18 @@ export type SectionId =
  * Thứ tự hiển thị. Bỏ một section khỏi mảng này là nó không render nữa —
  * không cần xoá code. Đổi chỗ hai dòng là đổi thứ tự trên trang.
  *
- * Thiết kế của khách mở thẳng vào trang bìa (có dòng "/Cuộn xuống nha/"), nên
- * không có màn mở thiệp `intro`. Nhạc bật ở cú chạm đầu tiên — xem `music`.
+ * Khách không cần phần trang phục: layout trang phục được dùng lại cho
+ * section `venue` (chim ngậm tấm biển ghi địa điểm). `dresscode` vẫn giữ code.
+ *
+ * `intro` là màn mở cửa (cánh cửa burgundy, bộ kit ở brand/design-source/
+ * door-open): chạm cửa thì nhạc bật và cửa mở ra hero.
  */
 export const sections: SectionId[] = [
+  // "intro", // màn mở cửa — tạm tắt; bỏ dấu // để bật lại
   "hero",
   "weddingInfo",
+  "venue",
   "agenda",
-  "dresscode",
   "rsvp",
   "thankYou",
 ];
@@ -51,6 +56,8 @@ export const sections: SectionId[] = [
  * `"top-[6%] -left-[4%] w-[28%]"`. Dùng % thay vì rem để hoạ tiết co theo
  * section trên điện thoại; `hideOnMobile` cho những cái màn hẹp không còn chỗ.
  */
+export type MotionKind = "swallow" | "lily-white" | "lily-red";
+
 export type DecorPlacement = {
   name: ElementName;
   at: string;
@@ -64,6 +71,22 @@ export type DecorPlacement = {
   opacity?: number;
   /** Lắc lư nhẹ, cho thứ trông như đang treo hoặc rung rinh. */
   sway?: boolean;
+  /**
+   * Thay ảnh tĩnh bằng hoạt cảnh thật từ atlas trong brand/sprites:
+   *   "swallow"    chim đập cánh, lặp mãi
+   *   "lily-white" hoa ly trắng nở một lần khi thiệp mở
+   *   "lily-red"   hoa ly đỏ nở một lần, trễ hơn hoa trắng 0.25s
+   * `name` phải là ảnh tĩnh tương ứng (swallow / lily-white / lily-red): nó là
+   * khung chuẩn để đặt hoạt cảnh và là chỗ dựa khi atlas không tải được.
+   */
+  motion?: MotionKind;
+  /** 0–1, chỉ cho `motion: "swallow"`: lệch pha đập cánh để hai con không vỗ đồng loạt. */
+  phase?: number;
+  /**
+   * Bay vào khi thiệp mở: xuất phát lệch `x`/`y` (% kích thước của chính nó)
+   * rồi bay về đúng vị trí. Hướng lệch nên ngược với hướng chim đang bay.
+   */
+  flyIn?: { x: number; y: number };
   /** Trôi chậm hơn trang bao nhiêu % khi cuộn. */
   parallax?: number;
   hideOnMobile?: boolean;
@@ -103,7 +126,8 @@ export type SectionDesign = {
  * `top` âm, để nó đè lên mép giấy xé như bản thiết kế.
  */
 export const design: Record<SectionId, SectionDesign> = {
-  intro: { anchor: "intro", tone: "dark", background: "paper-red", overlay: 0 },
+  /** Màn mở cửa: `background` là ảnh cánh cửa (brand/backgrounds/door.webp). */
+  intro: { anchor: "intro", tone: "dark", background: "door", overlay: 0 },
   hero: {
     anchor: "hero",
     tone: "dark",
@@ -116,15 +140,30 @@ export const design: Record<SectionId, SectionDesign> = {
       { name: "hanging-greens", at: "-left-[4.98%] top-[24.63%] w-[36.52%]", rotate: 5.1, sway: true },
       { name: "orchid-spray", at: "left-[15.1%] -top-[0.07%] w-[34.18%]", rotate: -30.4 },
       { name: "peony", at: "left-[12.44%] top-[14.54%] w-[22.69%]", rotate: 124.2 },
-      { name: "lily-white", at: "left-[1.72%] top-[18.5%] w-[29.65%]" },
+      { name: "lily-white", at: "left-[1.72%] top-[18.5%] w-[29.65%]", motion: "lily-white" },
       { name: "frame-oval", at: "left-[8.79%] top-[10.48%] w-[82.42%]" },
       { name: "names-script", at: "left-[22.41%] top-[34.25%] w-[56.53%]" },
-      { name: "lily-red", at: "left-[6.19%] top-[26.33%] w-[17.26%]" },
+      { name: "lily-red", at: "left-[6.19%] top-[26.33%] w-[17.26%]", motion: "lily-red" },
       { name: "carnation", at: "left-[19.46%] top-[19.24%] w-[9.92%]", rotate: -135.0 },
       { name: "peony", at: "left-[69.7%] top-[63.34%] w-[9.66%]", rotate: 124.2 },
-      { name: "swallow", at: "left-[70.72%] top-[6.41%] w-[20.52%]", rotate: -25.1, flip: true },
+      /* Đôi én: cửa mở thì bay vào từ ngoài khung rồi đập cánh tại chỗ */
+      {
+        name: "swallow",
+        at: "left-[70.72%] top-[6.41%] w-[20.52%]",
+        rotate: -25.1,
+        flip: true,
+        motion: "swallow",
+        flyIn: { x: 280, y: -240 },
+      },
       /* Con thứ hai cho thành một đôi — bay chéo lên, hướng về con phía trên */
-      { name: "swallow", at: "left-[4%] top-[59%] w-[18%]", rotate: -45 },
+      {
+        name: "swallow",
+        at: "left-[4%] top-[59%] w-[18%]",
+        rotate: -45,
+        motion: "swallow",
+        phase: 0.45,
+        flyIn: { x: -300, y: 170 },
+      },
     ],
   },
   loveStory: { anchor: "love-story", tone: "paper" },
@@ -136,21 +175,22 @@ export const design: Record<SectionId, SectionDesign> = {
     overlay: 0,
     edge: { mask: "torn-a", top: -5.68, bottom: -1.14 },
     decor: [
-      { name: "peony", at: "left-[22.2%] top-[26.17%] w-[31.6%]" },
-      { name: "carnation", at: "left-[55.02%] top-[52.02%] w-[16.84%]", rotate: 119.9 },
+      /* Đèn chùm treo trên cùng, vẽ trước để nhành lan vắt từ hero đè lên dây treo */
+      { name: "chandelier", at: "left-[28.49%] -top-[2.5%] w-[43.01%]" },
       { name: "orchid-sketch", at: "left-[2.32%] -top-[18.19%] w-[39.71%]", rotate: 79.3 },
       { name: "orchid-sketch", at: "left-[69.97%] -top-[14.3%] w-[28.68%]", rotate: -68.8, flip: true },
-      { name: "carnation", at: "left-[31.1%] top-[30.37%] w-[13.72%]", rotate: -135.0 },
-      { name: "plaque-crimson", at: "left-[3.32%] top-[25.72%] w-[91.08%]" },
-      { name: "house-sketch", at: "left-[25.38%] top-[73.14%] w-[49.23%]" },
+      { name: "peony", at: "left-[22.2%] top-[31.43%] w-[31.6%]" },
+      { name: "carnation", at: "left-[55.02%] top-[57.28%] w-[16.84%]", rotate: 119.9 },
+      { name: "carnation", at: "left-[31.1%] top-[35.63%] w-[13.72%]", rotate: -135.0 },
+      { name: "plaque-crimson", at: "left-[3.32%] top-[30.98%] w-[91.08%]" },
     ],
   },
   agenda: {
     anchor: "trinh-tu",
-    tone: "dark",
-    background: "paper-red",
+    tone: "light",
+    background: "paper-cream",
     overlay: 0,
-    edge: { mask: "torn-b", top: -2.25, bottom: 0.0 },
+    edge: { mask: "torn-c", top: -4.14, bottom: -2.59 },
     decor: [
       { name: "frame-gold", at: "left-[4.77%] top-[2.45%] w-[90.93%]" },
       { name: "orchid-spray", at: "-left-[0.84%] top-[71.16%] w-[34.18%]", rotate: -30.4 },
@@ -166,6 +206,17 @@ export const design: Record<SectionId, SectionDesign> = {
     decor: [
       { name: "bird-card", at: "-left-[0.48%] top-[30.35%] w-[100.73%]" },
       { name: "chandelier", at: "left-[28.49%] -top-[1.69%] w-[43.01%]" },
+    ],
+  },
+  venue: {
+    anchor: "dia-diem",
+    tone: "dark",
+    background: "paper-red",
+    overlay: 0,
+    edge: { mask: "torn-d", top: -5.07, bottom: -2.68 },
+    decor: [
+      { name: "bird-card", at: "left-[12.96%] top-[18.59%] w-[72.5%]" },
+      { name: "house-sketch", at: "left-[14%] top-[49.43%] w-[72%]" },
     ],
   },
   rsvp: {
@@ -233,19 +284,22 @@ export const venue = {
   name: "Tư gia",
   hall: "",
   address: "20 đường 7A, P. Bình Trưng, TPHCM",
-  /** Thiết kế không có nút bản đồ. Có link Maps của khách thì điền vào đây. */
-  mapUrl: "",
+  /**
+   * ⚠️ TẠM: link tìm theo địa chỉ. Xin khách link chia sẻ ghim sẵn trên Google
+   * Maps (maps.app.goo.gl/…) rồi thay vào — tìm theo chữ dễ ra nhầm chỗ.
+   */
+  mapUrl: "https://www.google.com/maps/search/?api=1&query=20%20%C4%91%C6%B0%E1%BB%9Dng%207A%2C%20P.%20B%C3%ACnh%20Tr%C6%B0ng%2C%20TPHCM",
   mapLabel: "Xem bản đồ",
   note: "",
 };
 
 /* ------------------------------------------------------------------ INTRO */
 
-/** Không dùng — thiệp mở thẳng vào hero. Giữ để component Intro biên dịch được. */
+/** Màn mở cửa — chữ trên nút mở. Chạm bất kỳ đâu trên cửa cũng mở. */
 export const intro = {
-  eyebrow: "Lễ Thành Hôn",
-  cta: "Mở thiệp",
-  note: "Trân trọng kính mời",
+  cta: "Mở cửa",
+  /** Nhãn cho trình đọc màn hình */
+  label: "Chạm vào cánh cửa để mở thiệp",
 };
 
 /* ------------------------------------------------------------------- HERO */
@@ -322,16 +376,28 @@ export const gallery = {
 /* ------------------------------------------------------------ WEDDING INFO */
 
 export const weddingInfo = {
-  title: "THÔNG TIN BUỔI LỄ",
+  /** Đầu section cùng kiểu với Địa điểm: dòng nhỏ + gạch + tiêu đề lớn. */
+  eyebrow: "Hôn lễ sẽ được tổ chức vào",
+  title: "THỜI GIAN",
   /** Nhãn bốn ô đếm ngược, theo thứ tự ngày · giờ · phút · giây */
   countdownLabels: ["Ngày", "Giờ", "Phút", "Giây"],
   countdownNote: "/Đếm ngày gặp nhau/",
+  /** Nút mở Google Calendar, sự kiện dựng từ `ceremony` + `venue` (lib/calendar.ts). */
+  calendarLabel: "Thêm vào lịch",
   attendLabel: "THAM DỰ BUỔI LỄ",
   date: "26.12.2026",
   atLabel: "VÀO LÚC",
   time: "08:30 AM",
-  venueLead: "Hôn lễ sẽ được tổ chức tại",
-  venueName: "TƯ GIA",
+};
+
+/* ------------------------------------------------------------------ VENUE */
+
+/** Địa điểm — layout chim ngậm tấm biển (dùng lại từ trang phục). Địa chỉ ở `venue.address`. */
+export const venueInfo = {
+  eyebrow: "Hôn lễ sẽ được tổ chức tại",
+  title: "ĐỊA ĐIỂM",
+  /** Chữ trên tấm biển chim ngậm — ngắn thôi, biển chỉ đủ chỗ một dòng. */
+  sign: "TƯ GIA",
 };
 
 /* ----------------------------------------------------------------- AGENDA */
@@ -390,7 +456,7 @@ export const rsvp = {
     attending: { label: "Quý khách sẽ đến tham dự chứ", yes: "Sẽ đến", no: "Xin vắng" },
     guests: { label: "Quý khách đi mấy người ?" },
     diet: { label: "Sở thích ăn uống của quý khách", placeholder: "(Dị ứng, Ăn chay)" },
-    message: { label: "Lời nhắn gửi tới Tiến Đạt & Karen Nguyễn" },
+    message: { label: "Lời nhắn gửi" },
   },
 
   submit: "Gửi phản hồi",
@@ -406,7 +472,6 @@ export const rsvp = {
 /* --------------------------------------------------------------- THANK YOU */
 
 export const thankYou = {
-  eyebrow: "Thank You",
   title: "CẢM ƠN QUÝ KHÁCH",
   lines: [
     "Cảm ơn quý khách đã dành thời gian đồng hành cùng chúng",

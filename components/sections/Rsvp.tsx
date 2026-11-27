@@ -113,10 +113,14 @@ export function Rsvp() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} data-reveal className="absolute inset-0 text-ink">
-          <Label x={260} y={384} htmlFor="rsvp-name">
+          {/*
+            Nhịp dọc đều: mỗi câu hỏi cách câu trước 90px (khổ thiết kế) tính từ
+            đáy khối trước. Mọi nhãn và ô nhập căn trái ở cùng một cột (X).
+          */}
+          <Label y={384} htmlFor="rsvp-name">
             {fields.name.label}
           </Label>
-          <ArtBox box={[262, 395, 842, 442]} className="rule-dotted">
+          <ArtBox box={[X, 392, XR, 456]} className="rule-dotted">
             <input
               id="rsvp-name"
               name="name"
@@ -129,10 +133,10 @@ export function Rsvp() {
             />
           </ArtBox>
 
-          <Label x={265} y={521} htmlFor="rsvp-phone">
+          <Label y={546} htmlFor="rsvp-phone">
             {fields.phone.label}
           </Label>
-          <ArtBox box={[266, 532, 846, 579]} className="rule-dotted">
+          <ArtBox box={[X, 554, XR, 618]} className="rule-dotted">
             <input
               id="rsvp-phone"
               name="phone"
@@ -146,9 +150,9 @@ export function Rsvp() {
 
           <fieldset>
             <legend className="sr-only">{fields.side.label}</legend>
-            <ArtText aria-hidden x={264} y={688} size="md" font="display" align="left">
+            <Label aria-hidden y={708}>
               {fields.side.label}
-            </ArtText>
+            </Label>
             {fields.side.options.slice(0, 2).map((option, i) => (
               <Radio
                 key={option}
@@ -156,10 +160,9 @@ export function Rsvp() {
                 value={option}
                 checked={side === option}
                 onChange={() => setSide(option)}
-                x={i === 0 ? 262 : 498}
-                y={738}
-                textX={i === 0 ? 301 : 537}
-                baseline={762}
+                x={i === 0 ? X : X + 236}
+                y={758}
+                baseline={782}
               >
                 {option}
               </Radio>
@@ -168,9 +171,9 @@ export function Rsvp() {
 
           <fieldset>
             <legend className="sr-only">{fields.attending.label}</legend>
-            <ArtText aria-hidden x={263} y={880} size="md" font="display" align="left">
+            <Label aria-hidden y={878}>
               {fields.attending.label}
-            </ArtText>
+            </Label>
             {(["yes", "no"] as const).map((value, i) => (
               <Radio
                 key={value}
@@ -178,20 +181,19 @@ export function Rsvp() {
                 value={value}
                 checked={attending === value}
                 onChange={() => setAttending(value)}
-                x={i === 0 ? 261 : 497}
-                y={930}
-                textX={i === 0 ? 300 : 536}
-                baseline={954}
+                x={i === 0 ? X : X + 236}
+                y={928}
+                baseline={952}
               >
                 {fields.attending[value]}
               </Radio>
             ))}
           </fieldset>
 
-          <Label x={518} y={1063} htmlFor="rsvp-guests" center>
+          <Label y={1048} htmlFor="rsvp-guests">
             {fields.guests.label}
           </Label>
-          <ArtBox box={[266, 1080, 843, 1137]} className="rule-dotted">
+          <ArtBox box={[X, 1056, XR, 1120]} className="rule-dotted">
             <input
               id="rsvp-guests"
               name="guests"
@@ -200,27 +202,27 @@ export function Rsvp() {
               min={1}
               max={20}
               disabled={attending === "no"}
-              className="art-input text-center disabled:text-tone-muted"
+              className="art-input disabled:text-tone-muted"
             />
           </ArtBox>
 
-          <Label x={551} y={1239} htmlFor="rsvp-diet" center>
+          <Label y={1210} htmlFor="rsvp-diet">
             {fields.diet.label}
           </Label>
-          <ArtBox box={[265, 1262, 842, 1311]} className="rule-dotted">
+          <ArtBox box={[X, 1218, XR, 1282]} className="rule-dotted">
             <input
               id="rsvp-diet"
               name="diet"
               maxLength={160}
               placeholder={fields.diet.placeholder}
-              className="art-input text-center"
+              className="art-input"
             />
           </ArtBox>
 
-          <Label x={544} y={1423} htmlFor="rsvp-message" center>
+          <Label y={1372} htmlFor="rsvp-message">
             {fields.message.label}
           </Label>
-          <ArtBox box={[215, 1458, 883, 1561]} className="rounded-card border border-tone-line">
+          <ArtBox box={[X, 1392, XR, 1512]} className="rounded-card border border-tone-line">
             <textarea
               id="rsvp-message"
               name="message"
@@ -232,7 +234,7 @@ export function Rsvp() {
           <ArtBox
             as="button"
             type="submit"
-            box={[394, 1599, 686, 1676]}
+            box={[394, 1567, 686, 1644]}
             disabled={status === "sending"}
             className="rounded-btn bg-crimson font-body text-art-sm text-surface shadow-paper disabled:bg-ink"
           >
@@ -240,7 +242,7 @@ export function Rsvp() {
           </ArtBox>
 
           {status === "error" ? (
-            <ArtText role="alert" x={540} y={1720} size="xs" className="text-crimson">
+            <ArtText role="alert" x={540} y={1700} size="xs" className="text-crimson">
               {rsvp.errorNote}
             </ArtText>
           ) : null}
@@ -250,22 +252,24 @@ export function Rsvp() {
   );
 }
 
-/** Nhãn một ô điền — chữ Foresta, đặt theo baseline như thiết kế. */
+/** Cột căn trái chung của nhãn và ô nhập, và mép phải của ô nhập (toạ độ artboard). */
+const X = 262;
+const XR = 842;
+
+/** Nhãn một câu hỏi — chữ Foresta, căn trái ở cột X, đặt theo baseline như thiết kế. */
 function Label({
-  x,
   y,
   htmlFor,
-  center = false,
   children,
+  ...rest
 }: {
-  x: number;
   y: number;
-  htmlFor: string;
-  center?: boolean;
+  htmlFor?: string;
   children: ReactNode;
+  "aria-hidden"?: boolean;
 }) {
   return (
-    <ArtText as="label" htmlFor={htmlFor} x={x} y={y} size="md" font="display" align={center ? "center" : "left"}>
+    <ArtText as="label" htmlFor={htmlFor} x={X} y={y} size="md" font="display" align="left" {...rest}>
       {children}
     </ArtText>
   );
@@ -283,7 +287,6 @@ function Radio({
   onChange,
   x,
   y,
-  textX,
   baseline,
   children,
 }: {
@@ -293,7 +296,6 @@ function Radio({
   onChange: () => void;
   x: number;
   y: number;
-  textX: number;
   baseline: number;
   children: ReactNode;
 }) {
@@ -304,7 +306,7 @@ function Radio({
         box={[x, y, x + 26, y + 26]}
         className={`rounded-full border-2 border-crimson ${checked ? "bg-crimson" : ""}`}
       />
-      <ArtText aria-hidden x={textX} y={baseline} size="sm" align="left">
+      <ArtText aria-hidden x={x + 39} y={baseline} size="sm" align="left">
         {children}
       </ArtText>
       <ArtBox

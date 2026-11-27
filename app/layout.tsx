@@ -62,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style>{themeCssVars()}</style>
         {/* JS tắt thì không ai làm chúng hiện — trả lại opacity ngay */}
         <noscript>
-          <style>{`[data-reveal]{opacity:1 !important}`}</style>
+          <style>{`[data-reveal],[data-fly]{opacity:1 !important}`}</style>
         </noscript>
       </head>
       <body>{children}</body>

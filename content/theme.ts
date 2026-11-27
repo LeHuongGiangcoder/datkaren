@@ -36,6 +36,10 @@ export const palette = {
   /** Nhũ vàng của khung trình tự / thẻ RSVP */
   gold: "#c9a24a",
   goldSoft: "#e8d29a",
+  /** Màn mở cửa: ánh sáng ấm tràn qua khe cửa, và bóng tối trên cánh cửa khi xoay */
+  champagne: "#f9e9c8",
+  warmWhite: "#fffaf0",
+  doorShadow: "#180005",
   /** Nền thẻ RSVP, ô nhập */
   surface: "#f5ebdc",
   line: "#8a0020",

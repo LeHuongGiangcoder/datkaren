@@ -8,6 +8,7 @@ import { Intro } from "@/components/sections/Intro";
 import { LoveStory } from "@/components/sections/LoveStory";
 import { Rsvp } from "@/components/sections/Rsvp";
 import { ThankYou } from "@/components/sections/ThankYou";
+import { Venue } from "@/components/sections/Venue";
 import { WeddingInfo } from "@/components/sections/WeddingInfo";
 import { Motion } from "@/components/ui/Motion";
 import { MusicToggle } from "@/components/ui/MusicToggle";
@@ -25,6 +26,7 @@ const SECTIONS: Record<SectionId, () => React.ReactNode> = {
   weddingInfo: WeddingInfo,
   agenda: Agenda,
   dresscode: Dresscode,
+  venue: Venue,
   rsvp: Rsvp,
   thankYou: ThankYou,
 };

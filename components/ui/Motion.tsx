@@ -17,6 +17,7 @@ export const OPEN_EVENT = "glow:open";
  *   [data-reveal]        hiện dần khi cuộn tới (một batch cho cả trang)
  *   [data-parallax="N"]  trôi chậm hơn trang N% khi cuộn
  *   [data-hero]          hiện khi thiệp được mở, không chờ cuộn
+ *   [data-fly]           bay vào khi thiệp được mở (Decor `flyIn`)
  *
  * Section chỉ cần gắn attribute, không section nào tự gọi GSAP — nhờ vậy
  * chúng vẫn là server component và không có hai hệ animation chạy song song.
@@ -27,7 +28,9 @@ export function Motion() {
 
     // Ai tắt hiệu ứng thì hiện hết ngay, không dựng trigger nào.
     if (reduce) {
-      gsap.set("[data-reveal]", { opacity: 1 });
+      // Chim cũng hiện ngay tại chỗ (không bay vào); đập cánh là CSS lặp nên
+      // globals.css đã tắt nó khi giảm chuyển động.
+      gsap.set("[data-reveal], [data-fly]", { opacity: 1 });
       return;
     }
 
@@ -87,6 +90,32 @@ export function Motion() {
           overwrite: "auto",
         },
       );
+      /*
+        Hoạ tiết `flyIn` (đôi én ở hero): xuất phát hẳn ngoài màn hình rồi bay
+        về chỗ, so le nhau. Hiện rõ ngay từ đầu (không mờ dần tại chỗ) — chỗ
+        xuất phát đã nằm ngoài khung nên không ai thấy nó "bật" ra. Vị trí xuất
+        phát tính theo % kích thước của chính nó.
+      */
+      gsap.utils.toArray<HTMLElement>("[data-fly]").forEach((node, i) => {
+        gsap.fromTo(
+          node,
+          {
+            xPercent: Number(node.dataset.flyX ?? 0),
+            yPercent: Number(node.dataset.flyY ?? 0),
+            opacity: 1,
+          },
+          {
+            xPercent: 0,
+            yPercent: 0,
+            opacity: 1,
+            duration: 3.2,
+            ease: "power1.out",
+            delay: 0.4 + i * 0.5,
+            overwrite: "auto",
+          },
+        );
+      });
+
       ScrollTrigger.refresh();
     };
 

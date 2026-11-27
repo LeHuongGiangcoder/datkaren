@@ -38,3 +38,8 @@ export function element(name: string | null | undefined): Asset | null {
 export function mask(name: string | null | undefined): Asset | null {
   return lookup(assets.masks as Record<string, Asset>, name);
 }
+
+/** Atlas chuyển động (nhiều khung hình trên một ảnh) hoặc ảnh poster của nó. */
+export function sprite(name: string | null | undefined): Asset | null {
+  return lookup(assets.sprites as Record<string, Asset>, name);
+}

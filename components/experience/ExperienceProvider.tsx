@@ -21,6 +21,12 @@ type ExperienceValue = {
   hasAudio: boolean;
   musicOn: boolean;
   open: () => void;
+  /**
+   * Bật nhạc mà chưa mở thiệp. Dành cho màn mở thiệp có hoạt cảnh: nhạc phải
+   * phát ngay trong cú chạm (trình duyệt điện thoại đòi vậy), còn `open()`
+   * chỉ gọi khi hoạt cảnh chạy xong.
+   */
+  startMusic: () => void;
   toggleMusic: () => void;
 };
 
@@ -90,11 +96,26 @@ export function ExperienceProvider({
     return audioRef.current;
   }, []);
 
+  const startMusic = useCallback(() => {
+    if (!enabled) return;
+    const audio = getAudio();
+    if (!audio.paused) return;
+    audio
+      .play()
+      .then(() => {
+        setHasAudio(true);
+        setMusicOn(true);
+      })
+      .catch(() => setMusicOn(false));
+  }, [enabled, getAudio]);
+
   const open = useCallback(() => {
     setOpened(true);
     window.dispatchEvent(new Event(OPEN_EVENT));
     if (!enabled) return;
-    getAudio()
+    const audio = getAudio();
+    if (!audio.paused) return;
+    audio
       .play()
       .then(() => {
         setHasAudio(true);
@@ -149,8 +170,8 @@ export function ExperienceProvider({
   useEffect(() => () => audioRef.current?.pause(), []);
 
   const value = useMemo(
-    () => ({ opened, hasAudio: enabled && hasAudio, musicOn, open, toggleMusic }),
-    [opened, enabled, hasAudio, musicOn, open, toggleMusic],
+    () => ({ opened, hasAudio: enabled && hasAudio, musicOn, open, startMusic, toggleMusic }),
+    [opened, enabled, hasAudio, musicOn, open, startMusic, toggleMusic],
   );
 
   return <ExperienceContext.Provider value={value}>{children}</ExperienceContext.Provider>;

@@ -12,6 +12,7 @@ export const assets = {
 
   /** Ảnh nền full-bleed của một section */
   backgrounds: {
+    "door": { src: "/brand/backgrounds/door.webp", width: 941, height: 1672 },
     "paper-cream": { src: "/brand/backgrounds/paper-cream.webp" },
     "paper-red": { src: "/brand/backgrounds/paper-red.webp" },
   },
@@ -49,6 +50,15 @@ export const assets = {
     "torn-c": { src: "/brand/masks/torn-c.svg", width: 1080, height: 2049 },
     "torn-d": { src: "/brand/masks/torn-d.svg", width: 1080, height: 2069 },
   },
+
+  /** Atlas chuyển động: nhiều khung hình xếp lưới trên một ảnh (chim đập cánh, hoa nở) */
+  sprites: {
+    "lily-red-bloom": { src: "/brand/sprites/lily-red-bloom.webp", width: 2816, height: 2816 },
+    "lily-red-bud": { src: "/brand/sprites/lily-red-bud.webp", width: 256, height: 256 },
+    "lily-white-bloom": { src: "/brand/sprites/lily-white-bloom.webp", width: 2816, height: 2816 },
+    "lily-white-bud": { src: "/brand/sprites/lily-white-bud.webp", width: 256, height: 256 },
+    "swallow-flight": { src: "/brand/sprites/swallow-flight.webp", width: 1536, height: 1024 },
+  },
 } as const;
 
 export type TextureName = keyof typeof assets.textures;
@@ -56,3 +66,4 @@ export type BackgroundName = keyof typeof assets.backgrounds;
 export type ElementName = keyof typeof assets.elements;
 export type DividerName = keyof typeof assets.dividers;
 export type MaskName = keyof typeof assets.masks;
+export type SpriteName = keyof typeof assets.sprites;
