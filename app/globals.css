@@ -15,9 +15,11 @@
   /* ---- màu ------------------------------------------------- */
   --color-cream: var(--t-color-cream);
   --color-cream-deep: var(--t-color-cream-deep);
-  --color-forest: var(--t-color-forest);
-  --color-forest-deep: var(--t-color-forest-deep);
-  --color-forest-soft: var(--t-color-forest-soft);
+  --color-wine: var(--t-color-wine);
+  --color-wine-deep: var(--t-color-wine-deep);
+  --color-crimson: var(--t-color-crimson);
+  --color-ivory: var(--t-color-ivory);
+  --color-sand: var(--t-color-sand);
   --color-ink: var(--t-color-ink);
   --color-ink-soft: var(--t-color-ink-soft);
   --color-gold: var(--t-color-gold);
@@ -61,6 +63,18 @@
   --text-eyebrow--line-height: var(--t-leading-eyebrow);
   --text-eyebrow--letter-spacing: var(--t-tracking-eyebrow);
 
+  /* Chữ trên artboard — co theo bề rộng tấm thiệp (cqw) */
+  --text-art-xl: var(--t-art-xl);
+  --text-art-xl--line-height: 1;
+  --text-art-lg: var(--t-art-lg);
+  --text-art-lg--line-height: 1;
+  --text-art-md: var(--t-art-md);
+  --text-art-md--line-height: 1;
+  --text-art-sm: var(--t-art-sm);
+  --text-art-sm--line-height: 1;
+  --text-art-xs: var(--t-art-xs);
+  --text-art-xs--line-height: 1;
+
   /* ---- khoảng cách ---------------------------------------- */
   --spacing-gutter: var(--t-space-gutter);
   --spacing-section: var(--t-space-section);
@@ -70,6 +84,7 @@
   --spacing-tap: var(--t-size-tap);
 
   --container-site: var(--t-size-container-site);
+  --container-column: var(--t-artboard-column);
   --container-prose: var(--t-size-container-prose);
 
   /* ---- hình khối, chuyển động ------------------------------ */
@@ -107,7 +122,7 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--t-color-cream);
+  background-color: var(--t-color-wine-deep);
   /* iOS: không phóng chữ khi quay ngang, không nảy quá mép trang */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -115,7 +130,7 @@ html {
 }
 
 body {
-  background-color: var(--t-color-cream);
+  background-color: var(--t-color-wine-deep);
   color: var(--t-color-ink);
   font-family: var(--t-font-body);
   font-size: var(--t-text-body);
@@ -248,6 +263,51 @@ h4 {
   .field-input:focus {
     outline: none;
     border-bottom-color: var(--t-section-accent);
+  }
+
+  /*
+    Một tấm thiệp dọc theo tỉ lệ artboard (theme.ts). Là container để chữ bên
+    trong co theo bề rộng tấm thiệp bằng cqw.
+  */
+  .artboard {
+    aspect-ratio: var(--t-artboard-ratio);
+    container-type: inline-size;
+  }
+
+  /*
+    Ô nhập đặt trên artboard: chữ co theo tấm thiệp nhưng không bao giờ nhỏ
+    hơn 16px, nếu không iOS Safari sẽ tự phóng cả trang khi chạm vào ô.
+  */
+  .art-input {
+    width: 100%;
+    height: 100%;
+    padding: 0 0.15em;
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    appearance: none;
+    color: inherit;
+    font-family: var(--t-font-body);
+    font-size: max(16px, var(--t-art-sm));
+    line-height: 1.2;
+  }
+
+  .art-input::placeholder {
+    color: currentColor;
+    opacity: 0.55;
+  }
+
+  .art-input:focus {
+    outline: none;
+  }
+
+  /* Đường kẻ chấm dưới ô nhập, như dòng điền trên thiệp giấy */
+  .rule-dotted {
+    border-bottom: 2px dotted var(--t-section-line);
+  }
+
+  .rule-dotted:focus-within {
+    border-bottom-style: solid;
   }
 
   textarea.field-input {

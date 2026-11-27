@@ -1,44 +1,27 @@
-import { Divider } from "@/components/ui/Divider";
-import { Eyebrow, Heading, Lead, Script } from "@/components/ui/Heading";
-import { ImageFrame } from "@/components/ui/ImageFrame";
-import { Reveal } from "@/components/ui/Reveal";
+import { ArtText } from "@/components/ui/Art";
 import { SectionWrapper } from "@/components/ui/SectionWrapper";
-import { couple, thankYou } from "@/content/client";
+import { thankYou } from "@/content/client";
 
-/** Màn cuối: lời cảm ơn, ảnh hai người và hashtag. */
+/**
+ * Lời cảm ơn (layout6): tấm biển kem giữa nhành hoa và chim én. Biển, hoa,
+ * chim là hoạ tiết trong `design.thankYou`.
+ */
 export function ThankYou() {
   return (
-    <SectionWrapper section="thankYou" width="prose" labelledBy="thank-you-title">
-      <Reveal className="flex flex-col items-center gap-stack text-center">
-        <Eyebrow>{thankYou.eyebrow}</Eyebrow>
-        <Heading level="h2" id="thank-you-title">
+    <SectionWrapper section="thankYou" artboard labelledBy="thanks-title">
+      <div data-reveal className="absolute inset-0 text-wine">
+        <ArtText x={537} y={934} size="sm">
+          {thankYou.eyebrow}
+        </ArtText>
+        <ArtText as="h2" id="thanks-title" x={542} y={1023} size="lg" font="display">
           {thankYou.title}
-        </Heading>
-        <Divider diamond />
-        <div className="flex flex-col gap-tight">
-          {thankYou.lines.map((line) => (
-            <Lead key={line}>{line}</Lead>
-          ))}
-        </div>
-      </Reveal>
-
-      {thankYou.image ? (
-        <Reveal delay={90} className="mt-block flex justify-center">
-          <div className="w-full max-w-[20rem]">
-            <ImageFrame
-              src={thankYou.image}
-              alt={thankYou.imageAlt}
-              ratio="4 / 5"
-              sizes="(max-width: 48rem) 80vw, 20rem"
-            />
-          </div>
-        </Reveal>
-      ) : null}
-
-      <Reveal delay={150} className="mt-block flex flex-col items-center gap-tight text-center">
-        <Script>{thankYou.signature}</Script>
-        <Eyebrow>{couple.hashtag}</Eyebrow>
-      </Reveal>
+        </ArtText>
+        {thankYou.lines.map((line, i) => (
+          <ArtText key={line} x={539 - i * 2} y={1074 + i * 18} size="xs">
+            {line}
+          </ArtText>
+        ))}
+      </div>
     </SectionWrapper>
   );
 }

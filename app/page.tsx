@@ -48,7 +48,8 @@ export default function Page() {
           return <Section key={id} />;
         })}
 
-        <main>
+        {/* Một cột thiệp: tràn màn hình trên điện thoại, đứng giữa trên máy lớn */}
+        <main className="mx-auto w-full max-w-column overflow-x-clip shadow-lift">
           {/* Thứ tự render đúng theo mảng `sections` trong content/client.ts */}
           {flow.map((id) => {
             const Section = SECTIONS[id];

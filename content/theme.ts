@@ -19,22 +19,26 @@
 /* ---------------------------------------------------------------- PALETTE */
 
 export const palette = {
-  /** Nền chính của trang và của các section sáng */
-  cream: "#fbf7f0",
-  creamDeep: "#f1e7d6",
-  /** Nền của các section tối */
-  forest: "#1d3a2b",
-  forestDeep: "#132619",
-  forestSoft: "#3c6049",
-  /** Chữ trên nền sáng */
-  ink: "#33302a",
-  inkSoft: "#6b6559",
-  /** Nhấn: dùng cho eyebrow, gạch chân, viền nút */
-  gold: "#b99a5b",
-  goldSoft: "#e2d2ae",
-  /** Nền thẻ, khung ảnh */
-  surface: "#ffffff",
-  line: "#d9cfbd",
+  /** Giấy kem — nền các section sáng (lấy từ paper-cream) */
+  cream: "#e9e0d0",
+  creamDeep: "#ddd2bf",
+  /** Đỏ rượu — nền các section tối (lấy từ paper-red) */
+  wine: "#76081b",
+  wineDeep: "#5a0513",
+  /** Đỏ son — chữ nhấn, nét gạch, nút, chấm radio */
+  crimson: "#8a0020",
+  /** Chữ trên nền kem */
+  ink: "#720517",
+  inkSoft: "#8a0020",
+  /** Chữ trên nền đỏ */
+  ivory: "#fff5dc",
+  sand: "#deceb9",
+  /** Nhũ vàng của khung trình tự / thẻ RSVP */
+  gold: "#c9a24a",
+  goldSoft: "#e8d29a",
+  /** Nền thẻ RSVP, ô nhập */
+  surface: "#f5ebdc",
+  line: "#8a0020",
 } as const;
 
 /**
@@ -47,25 +51,25 @@ export const tones = {
     bg: palette.cream,
     fg: palette.ink,
     muted: palette.inkSoft,
-    accent: palette.gold,
+    accent: palette.crimson,
     line: palette.line,
-    contrast: palette.forest,
+    contrast: palette.wine,
   },
   paper: {
-    bg: palette.creamDeep,
+    bg: palette.surface,
     fg: palette.ink,
     muted: palette.inkSoft,
-    accent: palette.gold,
+    accent: palette.crimson,
     line: palette.line,
-    contrast: palette.forest,
+    contrast: palette.wine,
   },
   dark: {
-    bg: palette.forest,
-    fg: palette.cream,
-    muted: palette.goldSoft,
-    accent: palette.goldSoft,
-    line: "rgba(251, 247, 240, 0.28)",
-    contrast: palette.cream,
+    bg: palette.wine,
+    fg: palette.ivory,
+    muted: palette.sand,
+    accent: palette.ivory,
+    line: "rgba(255, 245, 220, 0.85)",
+    contrast: palette.ivory,
   },
 } as const;
 
@@ -84,7 +88,46 @@ export type Tone = keyof typeof tones;
 export const fonts = {
   display: 'var(--ff-display), Georgia, "Times New Roman", serif',
   body: "var(--ff-body), ui-sans-serif, system-ui, sans-serif",
-  script: 'var(--ff-script), "Apple Chancery", cursive',
+  script: 'var(--ff-display), Georgia, serif',
+} as const;
+
+/* -------------------------------------------------------------- ARTBOARD */
+
+/**
+ * Thiệp này dựng theo artboard: mỗi section là một tấm thiệp dọc 1080×1920
+ * đúng như file thiết kế, mọi thứ trong đó đặt theo toạ độ của artboard và co
+ * theo bề rộng tấm thiệp (đơn vị `cqw`). Nhờ vậy điện thoại nào cũng thấy y
+ * hệt bản PDF, chỉ to nhỏ khác nhau.
+ *
+ * `column` là bề rộng tối đa của cột thiệp trên máy tính / iPad.
+ */
+export const artboard = {
+  width: 1080,
+  height: 1920,
+  column: "30rem",
+} as const;
+
+/**
+ * Thang chữ trên artboard, tính bằng px của file thiết kế (khổ 1080).
+ * layout.tsx đổi ra cqw: 60 → calc(60cqw / 10.8).
+ */
+export const artType = {
+  xl: 72,
+  lg: 60,
+  md: 40,
+  sm: 30,
+  xs: 15,
+} as const;
+
+export type ArtSize = keyof typeof artType;
+
+/**
+ * Vị trí đường chân chữ trong một dòng `line-height: 1`, tính theo em — dùng
+ * để đặt chữ theo baseline như trong file thiết kế. Lấy từ hhea của font.
+ */
+export const artBaseline = {
+  display: 0.7325,
+  body: 0.8585,
 } as const;
 
 /** Thang chữ. Không được dùng size nào ngoài danh sách này. */
@@ -190,6 +233,12 @@ export function themeCssVars(): string {
 
   for (const [key, value] of Object.entries(spacing)) {
     push(`space-${kebab(key)}`, value);
+  }
+
+  push("artboard-ratio", `${artboard.width} / ${artboard.height}`);
+  push("artboard-column", artboard.column);
+  for (const [key, value] of Object.entries(artType)) {
+    push(`art-${key}`, `calc(${value}cqw / ${artboard.width / 100})`);
   }
 
   for (const [key, value] of Object.entries(sizes)) {

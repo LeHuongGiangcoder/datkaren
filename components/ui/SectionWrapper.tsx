@@ -3,7 +3,13 @@ import type { ReactNode } from "react";
 
 import { Decor } from "./Decor";
 import { design, type SectionId } from "@/content/client";
-import { background as resolveBackground, divider as resolveDivider, texture as resolveTexture } from "@/lib/assets";
+import { artboard as artboardSpec } from "@/content/theme";
+import {
+  background as resolveBackground,
+  divider as resolveDivider,
+  mask as resolveMask,
+  texture as resolveTexture,
+} from "@/lib/assets";
 
 type SectionWrapperProps = {
   /** Khoá tra trong `design` của content/client.ts — quyết định tông, nền, hoạ tiết. */
@@ -12,6 +18,13 @@ type SectionWrapperProps = {
   flush?: boolean;
   /** Bề rộng nội dung: "site" cho layout thường, "prose" cho khối chữ dài. */
   width?: "site" | "prose" | "bleed";
+  /**
+   * Section là một tấm thiệp theo tỉ lệ artboard (theme.ts): cao theo bề
+   * rộng, con đặt bằng toạ độ artboard (xem components/ui/Art.tsx).
+   */
+  artboard?: boolean;
+  /** Section đầu trang: tải ảnh nền và hoạ tiết ngay, không chờ cuộn tới. */
+  priority?: boolean;
   labelledBy?: string;
   /** Chỉ cho layout (grid, min-height…), tuyệt đối không dùng để đặt màu hay size chữ. */
   className?: string;
@@ -29,10 +42,14 @@ type SectionWrapperProps = {
  * Thứ tự xếp lớp, từ dưới lên: ảnh nền → lớp phủ → vân giấy → hoạ tiết →
  * nội dung. Dải ngăn nằm trên cùng vì nó cưỡi lên đường nối hai section.
  */
+const artboardColumn = artboardSpec.column;
+
 export function SectionWrapper({
   section,
   flush = false,
   width = "site",
+  artboard = false,
+  priority = false,
   labelledBy,
   className = "",
   children,
@@ -41,9 +58,34 @@ export function SectionWrapper({
   const background = resolveBackground(spec.background);
   const texture = resolveTexture(spec.texture);
   const divider = resolveDivider(spec.divider);
+  const edge = spec.edge ? resolveMask(spec.edge.mask) : null;
 
-  const container =
-    width === "prose" ? "container-prose" : width === "bleed" ? "" : "container-site";
+  const container = artboard
+    ? ""
+    : width === "prose"
+      ? "container-prose"
+      : width === "bleed"
+        ? ""
+        : "container-site";
+
+  /*
+    Mép giấy xé: lớp nền tràn lên/xuống quá mép section theo `edge.top` /
+    `edge.bottom` (âm = tràn ra ngoài) và được cắt theo mặt nạ SVG. Section
+    sau vẽ đè section trước, nên mép xé phủ lên nền của section phía trên.
+    Khi có mép xé, nền màu phẳng của section cũng đi theo lớp này.
+  */
+  const edgeStyle = edge
+    ? {
+        top: `${spec.edge!.top}%`,
+        bottom: `${spec.edge!.bottom ?? 0}%`,
+        maskImage: `url(${edge.src})`,
+        WebkitMaskImage: `url(${edge.src})`,
+        maskSize: "100% 100%",
+        WebkitMaskSize: "100% 100%",
+        maskRepeat: "no-repeat",
+        WebkitMaskRepeat: "no-repeat",
+      }
+    : undefined;
 
   return (
     <section
@@ -51,18 +93,34 @@ export function SectionWrapper({
       data-tone={spec.tone}
       aria-labelledby={labelledBy}
       className={[
-        "relative isolate overflow-x-clip bg-tone-bg text-tone-fg",
-        flush ? "" : "py-section",
+        "relative isolate overflow-x-clip text-tone-fg",
+        edge ? "" : "bg-tone-bg",
+        artboard ? "artboard" : flush ? "" : "py-section",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      {background ? (
-        <div aria-hidden className="absolute inset-0 -z-20">
-          <Image src={background.src} alt="" fill sizes="100vw" className="object-cover" />
+      {background || edge ? (
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute inset-x-0 -z-20 ${edge ? "bg-tone-bg" : "inset-y-0"}`}
+          style={edgeStyle}
+        >
+          {background ? (
+            <Image
+              src={background.src}
+              alt=""
+              fill
+              priority={priority}
+              sizes={artboard ? `(max-width: ${artboardColumn}) 100vw, ${artboardColumn}` : "100vw"}
+              className="object-cover"
+            />
+          ) : null}
           {/* Lớp phủ bằng chính màu nền của tông, để chữ đọc được dù ảnh sáng hay tối */}
-          <div className="absolute inset-0 bg-tone-bg" style={{ opacity: spec.overlay ?? 0.7 }} />
+          {background && (spec.overlay ?? 0.7) > 0 ? (
+            <div className="absolute inset-0 bg-tone-bg" style={{ opacity: spec.overlay ?? 0.7 }} />
+          ) : null}
         </div>
       ) : null}
 
@@ -79,7 +137,7 @@ export function SectionWrapper({
         />
       ) : null}
 
-      {spec.decor?.map((item, i) => <Decor key={`${item.name}-${i}`} {...item} />)}
+      {spec.decor?.map((item, i) => <Decor key={`${item.name}-${i}`} {...item} priority={priority} />)}
 
       {divider ? (
         <div

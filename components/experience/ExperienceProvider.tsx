@@ -103,6 +103,32 @@ export function ExperienceProvider({
       .catch(() => setMusicOn(false));
   }, [enabled, getAudio]);
 
+  /*
+    Không có màn mở thiệp: tạo sẵn thẻ audio để nút nhạc hiện ra, và nếu
+    `music.startOnFirstTouch` thì bật nhạc ở cú chạm / phím đầu tiên — đó vẫn
+    là một thao tác của người dùng nên trình duyệt cho phát.
+  */
+  useEffect(() => {
+    if (gated || !enabled) return;
+    const audio = getAudio();
+    if (!music.startOnFirstTouch) return;
+
+    const events = ["pointerdown", "touchend", "keydown"] as const;
+    const start = () => {
+      events.forEach((name) => window.removeEventListener(name, start));
+      if (!audio.paused) return;
+      audio
+        .play()
+        .then(() => {
+          setHasAudio(true);
+          setMusicOn(true);
+        })
+        .catch(() => setMusicOn(false));
+    };
+    events.forEach((name) => window.addEventListener(name, start, { passive: true }));
+    return () => events.forEach((name) => window.removeEventListener(name, start));
+  }, [gated, enabled, getAudio]);
+
   const toggleMusic = useCallback(() => {
     if (!enabled) return;
     const audio = getAudio();

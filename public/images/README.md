@@ -5,6 +5,7 @@ khách mới chỉ cần ghi đè file, không phải sửa code:
 
 | File | Dùng ở | Tỉ lệ nên dùng |
 |---|---|---|
+| `og.jpg` | ảnh khi dán link lên Zalo / Facebook (cắt từ layout1) | ngang, 1200×630 |
 | `intro.jpg` | nền màn mở thiệp | dọc, 3:4 |
 | `hero.jpg` | nền trang bìa | dọc, 4:5 — cũng là ảnh OG khi dán link |
 | `couple-01…04.jpg` | bốn chương Love Story | dọc, 3:4 |

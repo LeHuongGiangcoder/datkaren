@@ -1,15 +1,15 @@
-import type { BackgroundName, DividerName, ElementName, TextureName } from "@/content/assets";
+import type { BackgroundName, DividerName, ElementName, MaskName, TextureName } from "@/content/assets";
 import type { Tone } from "@/content/theme";
 
 /**
- * NỘI DUNG CỦA KHÁCH — làm site mới thì sửa duy nhất file này (và theme.ts,
- * public/images, public/audio). Không cần mở components.
+ * NỘI DUNG CỦA KHÁCH — Dat Vo & Karen Nguyen, Lễ Thành Hôn 26.12.2026.
  *
- * ⚠️ Toàn bộ giá trị dưới đây là PLACEHOLDER. Trước khi gửi khách phải thay
- * hết: tên, ngày giờ, địa chỉ, link Maps, ảnh, nhạc, RSVP endpoint.
+ * Thiệp dựng y theo file thiết kế (brand/design-source/layout1–6.png và bản
+ * PDF): mỗi section là một tấm thiệp dọc 1080×1920. Toạ độ hoạ tiết trong
+ * `design` đo thẳng từ PDF, nên muốn xê dịch thì sửa số % trong `at`.
  *
- * Ngày giờ luôn viết dạng ISO kèm offset Việt Nam (+07:00) để lịch và đồng hồ
- * đếm ngược không lệch múi giờ.
+ * Ngày giờ luôn viết dạng ISO kèm offset Việt Nam (+07:00) để đồng hồ đếm
+ * ngược không lệch múi giờ.
  */
 
 /* --------------------------------------------------------------- SECTIONS */
@@ -30,14 +30,11 @@ export type SectionId =
  * Thứ tự hiển thị. Bỏ một section khỏi mảng này là nó không render nữa —
  * không cần xoá code. Đổi chỗ hai dòng là đổi thứ tự trên trang.
  *
- * `intro` là màn mở thiệp, luôn nằm ngoài luồng cuộn; để nó trong mảng thì
- * có cổng mở thiệp, bỏ ra thì trang mở thẳng vào hero.
+ * Thiết kế của khách mở thẳng vào trang bìa (có dòng "/Cuộn xuống nha/"), nên
+ * không có màn mở thiệp `intro`. Nhạc bật ở cú chạm đầu tiên — xem `music`.
  */
 export const sections: SectionId[] = [
-  "intro",
   "hero",
-  "loveStory",
-  "gallery",
   "weddingInfo",
   "agenda",
   "dresscode",
@@ -58,6 +55,8 @@ export type DecorPlacement = {
   name: ElementName;
   at: string;
   rotate?: number;
+  /** Lật ngang (soi gương) — áp sau góc xoay. */
+  flip?: boolean;
   /**
    * Chỉ đặt khi người dùng yêu cầu. Mặc định 1 — xem "Ba luật thiết kế" trong
    * CLAUDE.md: không làm mờ hoạ tiết cho chìm vào nền.
@@ -82,97 +81,167 @@ export type SectionDesign = {
    * null = chỉ dùng màu nền của tông.
    */
   background?: BackgroundName | `/${string}` | null;
-  /** Độ mờ của lớp phủ trên ảnh nền, 0–1. Cao hơn = chữ dễ đọc hơn. */
+  /** Độ mờ của lớp phủ trên ảnh nền, 0–1. Cao hơn = chữ dễ đọc hơn. 0 = không phủ. */
   overlay?: number;
   /** Vân giấy lặp kín nền. */
   texture?: TextureName | null;
   /** Dải ngăn cưỡi lên đường nối với section phía trên. */
   divider?: DividerName | null;
+  /**
+   * Mép giấy xé: nền section tràn ra ngoài mép trên/dưới (`top`/`bottom`, %
+   * chiều cao section, âm = tràn ra) và được cắt theo mặt nạ trong brand/masks.
+   */
+  edge?: { mask: MaskName; top: number; bottom?: number };
   decor?: DecorPlacement[];
 };
 
 /**
  * Mặt nhìn của từng section — tông màu, nền, hoạ tiết.
  *
- * Tách khỏi file section để đổi diện mạo là sửa nội dung chứ không sửa code.
- * Tên asset lấy từ `content/assets.ts`, file đó do `npm run assets` sinh ra
- * sau khi bạn thả file vào `brand/`. Gõ sai tên là TypeScript báo đỏ ngay.
- *
- * Khung nền để trống hết phần nền — site chạy bằng màu phẳng của theme.
+ * Toạ độ hoạ tiết đo từ PDF thiết kế, xếp đúng thứ tự vẽ (cái sau đè cái
+ * trước). Hoạ tiết vắt qua đường nối hai section nằm ở section phía dưới với
+ * `top` âm, để nó đè lên mép giấy xé như bản thiết kế.
  */
 export const design: Record<SectionId, SectionDesign> = {
-  intro: { anchor: "intro", tone: "dark", background: "/images/intro.jpg", overlay: 0.55 },
-  hero: { anchor: "hero", tone: "light", background: "/images/hero.jpg", overlay: 0.7 },
+  intro: { anchor: "intro", tone: "dark", background: "paper-red", overlay: 0 },
+  hero: {
+    anchor: "hero",
+    tone: "dark",
+    background: "paper-red",
+    overlay: 0,
+    decor: [
+      { name: "orchid-white", at: "left-[66.07%] top-[49.48%] w-[33.45%]", rotate: -174.8 },
+      { name: "hanging-greens", at: "left-[54.63%] top-[44.77%] w-[51.22%]", flip: true, sway: true },
+      { name: "carnation", at: "left-[71.63%] top-[57.23%] w-[16%]", rotate: -135.0 },
+      { name: "hanging-greens", at: "-left-[4.98%] top-[24.63%] w-[36.52%]", rotate: 5.1, sway: true },
+      { name: "orchid-spray", at: "left-[15.1%] -top-[0.07%] w-[34.18%]", rotate: -30.4 },
+      { name: "peony", at: "left-[12.44%] top-[14.54%] w-[22.69%]", rotate: 124.2 },
+      { name: "lily-white", at: "left-[1.72%] top-[18.5%] w-[29.65%]" },
+      { name: "frame-oval", at: "left-[8.79%] top-[10.48%] w-[82.42%]" },
+      { name: "names-script", at: "left-[22.41%] top-[34.25%] w-[56.53%]" },
+      { name: "lily-red", at: "left-[6.19%] top-[26.33%] w-[17.26%]" },
+      { name: "carnation", at: "left-[19.46%] top-[19.24%] w-[9.92%]", rotate: -135.0 },
+      { name: "peony", at: "left-[69.7%] top-[63.34%] w-[9.66%]", rotate: 124.2 },
+      { name: "swallow", at: "left-[70.72%] top-[6.41%] w-[20.52%]", rotate: -25.1, flip: true },
+    ],
+  },
   loveStory: { anchor: "love-story", tone: "paper" },
   gallery: { anchor: "gallery", tone: "light" },
-  weddingInfo: { anchor: "wedding-info", tone: "dark" },
-  agenda: { anchor: "agenda", tone: "light" },
-  dresscode: { anchor: "dresscode", tone: "paper" },
-  rsvp: { anchor: "rsvp", tone: "light" },
-  thankYou: { anchor: "thank-you", tone: "dark" },
+  weddingInfo: {
+    anchor: "thong-tin",
+    tone: "light",
+    background: "paper-cream",
+    overlay: 0,
+    edge: { mask: "torn-a", top: -5.68, bottom: -1.14 },
+    decor: [
+      { name: "peony", at: "left-[22.2%] top-[26.17%] w-[31.6%]" },
+      { name: "carnation", at: "left-[55.02%] top-[52.02%] w-[16.84%]", rotate: 119.9 },
+      { name: "orchid-sketch", at: "left-[2.32%] -top-[18.19%] w-[39.71%]", rotate: 79.3 },
+      { name: "orchid-sketch", at: "left-[69.97%] -top-[14.3%] w-[28.68%]", rotate: -68.8, flip: true },
+      { name: "carnation", at: "left-[31.1%] top-[30.37%] w-[13.72%]", rotate: -135.0 },
+      { name: "plaque-crimson", at: "left-[3.32%] top-[25.72%] w-[91.08%]" },
+      { name: "house-sketch", at: "left-[25.38%] top-[73.14%] w-[49.23%]" },
+    ],
+  },
+  agenda: {
+    anchor: "trinh-tu",
+    tone: "dark",
+    background: "paper-red",
+    overlay: 0,
+    edge: { mask: "torn-b", top: -2.25, bottom: 0.0 },
+    decor: [
+      { name: "frame-gold", at: "left-[4.77%] top-[2.45%] w-[90.93%]" },
+      { name: "orchid-spray", at: "-left-[0.84%] top-[71.16%] w-[34.18%]", rotate: -30.4 },
+      { name: "orchid-spray", at: "left-[65.57%] -top-[8.1%] w-[34.18%]", rotate: -55.2, flip: true },
+    ],
+  },
+  dresscode: {
+    anchor: "trang-phuc",
+    tone: "light",
+    background: "paper-cream",
+    overlay: 0,
+    edge: { mask: "torn-c", top: -4.14, bottom: -2.59 },
+    decor: [
+      { name: "bird-card", at: "-left-[0.48%] top-[30.35%] w-[100.73%]" },
+      { name: "chandelier", at: "left-[28.49%] -top-[1.69%] w-[43.01%]" },
+    ],
+  },
+  rsvp: {
+    anchor: "rsvp",
+    tone: "paper",
+    background: "paper-red",
+    overlay: 0,
+    edge: { mask: "torn-d", top: -5.07, bottom: -2.68 },
+    decor: [
+      { name: "carnation", at: "left-[4.74%] -top-[2.31%] w-[55.95%]", rotate: 134.7, flip: true },
+      { name: "peony", at: "-left-[1.3%] top-[16.31%] w-[31.51%]", flip: true },
+      { name: "card-rsvp", at: "left-[6.56%] -top-[8.05%] w-[88.57%]" },
+    ],
+  },
+  thankYou: {
+    anchor: "cam-on",
+    tone: "dark",
+    background: "paper-red",
+    overlay: 0,
+    decor: [
+      { name: "peony", at: "left-[13.19%] top-[41.22%] w-[19.33%]", flip: true },
+      { name: "carnation", at: "left-[8.71%] top-[46.49%] w-[26.39%]", rotate: -135.0 },
+      { name: "peony", at: "left-[44.94%] top-[40.9%] w-[23.72%]", rotate: -136.6, flip: true },
+      { name: "hanging-greens", at: "-left-[1.41%] top-[44.96%] w-[51.22%]", sway: true },
+      { name: "hanging-greens", at: "left-[64.6%] top-[44.07%] w-[24.29%]", flip: true, sway: true },
+      { name: "lily-white", at: "left-[12.63%] top-[55.92%] w-[23.04%]" },
+      { name: "carnation", at: "left-[55.1%] top-[38.72%] w-[26.39%]", rotate: 88.4 },
+      { name: "plaque-thanks", at: "left-[5.52%] top-[34.81%] w-[87.86%]" },
+      { name: "bird-branch", at: "-left-[7.58%] -top-[24.36%] w-[108.82%]" },
+      { name: "peony", at: "left-[10.81%] top-[54.16%] w-[10.52%]", flip: true },
+      { name: "lily-red", at: "left-[15.74%] top-[55.88%] w-[10.35%]" },
+      { name: "swallow", at: "left-[59.3%] top-[25.04%] w-[33.92%]", rotate: -25.1, flip: true },
+    ],
+  },
 };
 
 /* ------------------------------------------------------------------ COUPLE */
 
 export const couple = {
-  /** Tên hiển thị lớn ở hero và màn mở thiệp */
-  groom: "Tên Chú Rể",
-  bride: "Tên Cô Dâu",
-  /** Tên đầy đủ, dùng trong phần thông tin lễ cưới */
-  groomFull: "Họ Tên Đầy Đủ Chú Rể",
-  brideFull: "Họ Tên Đầy Đủ Cô Dâu",
-  hashtag: "#TenChuReCuoiTenCoDau",
+  /** Tên hiển thị — ở hero là hình chữ viết tay vector `names-script` */
+  groom: "Dat Vo",
+  bride: "Karen Nguyen",
+  groomFull: "Tiến Đạt",
+  brideFull: "Karen Nguyễn",
+  hashtag: "",
 };
 
-/** Bố mẹ hai bên — hiện ở section Thông tin lễ cưới */
-export const families = [
-  {
-    side: "Nhà trai",
-    people: [
-      { role: "Ông", name: "Họ Tên Bố Chú Rể" },
-      { role: "Bà", name: "Họ Tên Mẹ Chú Rể" },
-    ],
-    home: "Địa chỉ nhà trai",
-  },
-  {
-    side: "Nhà gái",
-    people: [
-      { role: "Ông", name: "Họ Tên Bố Cô Dâu" },
-      { role: "Bà", name: "Họ Tên Mẹ Cô Dâu" },
-    ],
-    home: "Địa chỉ nhà gái",
-  },
-];
+/** Thiết kế không có phần bố mẹ hai bên. */
+export const families: { side: string; people: { role: string; name: string }[]; home: string }[] = [];
 
 /* -------------------------------------------------------------- NGÀY & GIỜ */
 
 export const ceremony = {
-  /** Giờ khai tiệc. Lịch, đồng hồ đếm ngược và link Google Calendar đều tính từ đây. */
-  startISO: "2026-12-20T17:30:00+07:00",
-  /** Giờ tan tiệc — chỉ dùng cho link thêm vào lịch. */
-  endISO: "2026-12-20T21:30:00+07:00",
-  weekday: "Chủ Nhật",
-  dateShort: "20 . 12 . 2026",
-  timeLabel: "17:30",
-  /** Ngày âm — gia đình tự đọc, không tính tự động. */
-  lunar: "Tức ngày 02 tháng 11 năm Bính Ngọ",
+  /** Giờ làm lễ thành hôn. Đồng hồ đếm ngược đếm tới đây. */
+  startISO: "2026-12-26T08:30:00+07:00",
+  /** Tan tiệc trưa (ước lượng) — chỉ dùng cho link thêm vào lịch. */
+  endISO: "2026-12-26T13:00:00+07:00",
+  weekday: "Thứ Bảy",
+  dateShort: "26.12.2026",
+  timeLabel: "08:30 AM",
+  lunar: "",
 };
 
 export const venue = {
-  name: "Tên Nhà Hàng / Trung Tâm Tiệc Cưới",
-  hall: "Tên sảnh — Tầng X",
-  address: "Số nhà, đường, phường, quận, thành phố",
-  /** Link Maps của khách. Nên dùng link chia sẻ ghim sẵn, đừng để ?query= tự tìm. */
-  mapUrl: "https://www.google.com/maps",
+  name: "Tư gia",
+  hall: "",
+  address: "20 đường 7A, P. Bình Trưng, TPHCM",
+  /** Thiết kế không có nút bản đồ. Có link Maps của khách thì điền vào đây. */
+  mapUrl: "",
   mapLabel: "Xem bản đồ",
-  note: "Kính mời quý khách tới sớm ít phút để kịp chụp hình cùng gia đình.",
+  note: "",
 };
 
 /* ------------------------------------------------------------------ INTRO */
 
+/** Không dùng — thiệp mở thẳng vào hero. Giữ để component Intro biên dịch được. */
 export const intro = {
-  eyebrow: "Save the Date",
-  /** Nút mở thiệp. Chính cú chạm này bật nhạc — xem ExperienceProvider. */
+  eyebrow: "Lễ Thành Hôn",
   cta: "Mở thiệp",
   note: "Trân trọng kính mời",
 };
@@ -180,9 +249,9 @@ export const intro = {
 /* ------------------------------------------------------------------- HERO */
 
 export const hero = {
-  eyebrow: "Trân trọng kính mời",
-  headline: "đến chung vui cùng gia đình chúng tôi",
-  scrollHint: "Cuộn xuống",
+  title: "Lễ Thành Hôn",
+  date: "26.12.2026",
+  scrollHint: "/Cuộn xuống nha/",
 };
 
 /* -------------------------------------------------------------- LOVE STORY */
@@ -251,45 +320,44 @@ export const gallery = {
 /* ------------------------------------------------------------ WEDDING INFO */
 
 export const weddingInfo = {
-  eyebrow: "Thông tin lễ cưới",
-  title: "Ngày chúng mình về chung một nhà",
-  intro: "Kính mời quý khách tới dự tiệc mừng lễ thành hôn.",
-  saveTheDateLabel: "Save the date",
-  venueLabel: "Địa điểm",
-  calendarLabel: "Thêm vào lịch",
-  photo: "/images/couple-05.jpg",
-  photoAlt: "Cô dâu và chú rể",
+  title: "THÔNG TIN BUỔI LỄ",
+  /** Nhãn bốn ô đếm ngược, theo thứ tự ngày · giờ · phút · giây */
+  countdownLabels: ["Ngày", "Giờ", "Phút", "Giây"],
+  countdownNote: "/Đếm ngày gặp nhau/",
+  attendLabel: "THAM DỰ BUỔI LỄ",
+  date: "26.12.2026",
+  atLabel: "VÀO LÚC",
+  time: "08:30 AM",
+  venueLead: "Hôn lễ sẽ được tổ chức tại",
+  venueName: "TƯ GIA",
 };
 
 /* ----------------------------------------------------------------- AGENDA */
 
 export const agenda = {
-  eyebrow: "Chương trình",
-  title: "Trình tự buổi lễ",
-  intro: "Giờ dự kiến của buổi tiệc.",
+  title: "TRÌNH TỰ BUỔI LỄ",
+  subtitle: "Chi tiết buổi lễ",
+  /** Đúng ba mốc — bố cục artboard đặt sẵn cho ba dòng. */
   items: [
-    { time: "17:30", title: "Đón khách", note: "Quý khách nhận chỗ và chụp hình lưu niệm" },
-    { time: "18:00", title: "Làm lễ", note: "Nghi thức thành hôn" },
-    { time: "18:30", title: "Khai tiệc", note: "Mở tiệc cùng gia đình hai bên" },
-    { time: "19:30", title: "Tiệc sau lễ", note: "Âm nhạc và chúc phúc" },
+    { time: "07:30 AM", title: "Lễ rước dâu" },
+    { time: "08:30 AM", title: "Lễ Thành Hôn" },
+    { time: "10:00 AM", title: "Tiệc trưa" },
   ],
 };
 
 /* -------------------------------------------------------------- DRESSCODE */
 
 export const dresscode = {
-  eyebrow: "Trang phục",
-  title: "Dress Code",
-  headline: "Thanh lịch & trang trọng",
-  note: "Để khung hình ngày cưới thật hoà hợp, kính mời quý khách chọn trang phục theo bảng màu dưới đây.",
-  /** Để mảng rỗng thì phần bảng màu tự ẩn. */
+  eyebrow: "Mặc gì vào buổi lễ",
+  title: "TRANG PHỤC",
+  /** Bốn chấm màu trên tấm thẻ chim ngậm. */
   swatches: [
-    { name: "Xanh rêu", hex: "#1d3a2b" },
-    { name: "Kem", hex: "#f1e7d6" },
-    { name: "Vàng đồng", hex: "#b99a5b" },
-    { name: "Trắng", hex: "#ffffff" },
+    { name: "Đỏ rượu", hex: "#9f2a33" },
+    { name: "Hồng đậm", hex: "#e5667e" },
+    { name: "Hồng phấn", hex: "#cf838c" },
+    { name: "Nâu đỏ", hex: "#91371a" },
   ],
-  avoid: "Xin hạn chế trang phục màu trắng tinh của cô dâu.",
+  note: ["/Đây là bảng màu gợi ý, hãy cứ mặc những", "gì bạn thích/"],
 };
 
 /* ------------------------------------------------------------------- RSVP */
@@ -311,34 +379,24 @@ export const rsvp = {
   /** Slug của khách, trùng subdomain: ten-khach.gloweb.site → "ten-khach" */
   client: "datkaren",
 
-  eyebrow: "R.S.V.P",
-  title: "Quý khách sẽ đến chứ?",
-  note: "Nhắn giúp chúng mình một tiếng để gia đình chuẩn bị chỗ ngồi chu đáo.",
-  deadline: "Vui lòng phản hồi trước ngày 10 . 12 . 2026",
+  title: ["QUÝ KHÁCH", "SẼ ĐẾN CHỨ?"],
 
   fields: {
-    name: { label: "Họ và tên", placeholder: "Nguyễn Văn A" },
-    attending: {
-      label: "Quý khách có tham dự?",
-      yes: "Có, tôi sẽ đến",
-      no: "Rất tiếc, tôi xin vắng",
-    },
-    guests: { label: "Số người đi cùng", none: "Tôi đi một mình", max: 4 },
-    side: {
-      label: "Khách nhà",
-      options: ["Nhà trai", "Nhà gái"],
-    },
-    message: {
-      label: "Lời chúc gửi cô dâu chú rể",
-      placeholder: "Chúc hai bạn trăm năm hạnh phúc…",
-    },
+    name: { label: "Họ và tên:" },
+    phone: { label: "Số điện thoại:" },
+    side: { label: "Quý khách là khách của :", options: ["Nhà trai", "Nhà gái"] },
+    attending: { label: "Quý khách sẽ đến tham dự chứ", yes: "Sẽ đến", no: "Xin vắng" },
+    guests: { label: "Quý khách đi mấy người ?" },
+    diet: { label: "Sở thích ăn uống của quý khách", placeholder: "(Dị ứng, Ăn chay)" },
+    message: { label: "Lời nhắn gửi tới Tiến Đạt & Karen Nguyễn" },
   },
 
   submit: "Gửi phản hồi",
   sending: "Đang gửi…",
   successTitle: "Đã nhận được!",
-  successNote: "Cảm ơn quý khách. Chúng mình sẽ giữ sẵn một chỗ thật đẹp.",
-  errorNote: "Gửi chưa được, quý khách thử lại giúp chúng mình một lần nữa nhé.",
+  successNote: ["Cảm ơn quý khách đã phản hồi.", "Hẹn gặp quý khách trong ngày vui."],
+  editAgain: "Sửa lại câu trả lời",
+  errorNote: "Gửi chưa được, quý khách thử lại giúp chúng mình nhé.",
   /** Chào khách vào bằng link riêng — chỉ dùng khi mode "personalized". */
   greeting: "Thân mời",
 };
@@ -346,28 +404,27 @@ export const rsvp = {
 /* --------------------------------------------------------------- THANK YOU */
 
 export const thankYou = {
-  eyebrow: "Thank you",
-  title: "Cảm ơn quý khách",
+  eyebrow: "Thank You",
+  title: "CẢM ƠN QUÝ KHÁCH",
   lines: [
-    "Cảm ơn quý khách đã dành thời gian",
-    "đồng hành cùng chúng mình trong ngày trọng đại.",
+    "Cảm ơn quý khách đã dành thời gian đồng hành cùng chúng",
+    "mình trong ngày trọng đại",
   ],
-  signature: "Tên Chú Rể & Tên Cô Dâu",
-  image: "/images/couple-06.jpg",
-  imageAlt: "Cô dâu và chú rể",
 };
 
 /* ------------------------------------------------------------------ NHẠC */
 
 /**
  * Nhạc nền. `src` để "" thì nút nhạc tự ẩn và trang vẫn chạy bình thường.
- * Nhạc chỉ bật từ chính cú chạm "Mở thiệp" — trình duyệt trên điện thoại
- * không cho phát nhạc ngoài một thao tác của người dùng.
+ * Trình duyệt trên điện thoại không cho phát nhạc ngoài một thao tác của
+ * người dùng: thiệp không có màn mở thiệp, nên `startOnFirstTouch` bật nhạc
+ * ở cú chạm đầu tiên vào bất kỳ đâu trên trang.
  */
 export const music = {
   src: "/audio/music.mp3",
   enabled: true,
-  title: "Tên bài hát — Nghệ sĩ",
+  startOnFirstTouch: true,
+  title: "Nhạc nền thiệp cưới",
   volume: 0.55,
 };
 
@@ -375,12 +432,12 @@ export const music = {
 
 export const meta = {
   /** Domain thật của site — dùng để dựng link ảnh OG tuyệt đối. */
-  siteUrl: "https://ten-khach.gloweb.site",
-  title: "Tên Chú Rể & Tên Cô Dâu — Thiệp cưới",
+  siteUrl: "https://datkaren.gloweb.site",
+  title: "Dat Vo & Karen Nguyen — Lễ Thành Hôn 26.12.2026",
   description:
-    "Trân trọng kính mời quý khách đến chung vui cùng gia đình chúng tôi ngày 20.12.2026.",
+    "Trân trọng kính mời quý khách đến chung vui trong Lễ Thành Hôn của Tiến Đạt & Karen Nguyễn, 08:30 ngày 26.12.2026.",
   /** Ảnh hiện khi dán link lên Zalo / Facebook. */
-  ogImage: "/images/hero.jpg",
+  ogImage: "/images/og.jpg",
   locale: "vi_VN",
   lang: "vi",
 };

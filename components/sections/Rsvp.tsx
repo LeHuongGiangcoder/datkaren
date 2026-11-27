@@ -1,19 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import { useGuest } from "@/components/experience/GuestProvider";
-import { Button } from "@/components/ui/Button";
-import { Caption, Heading, Script, SectionHead } from "@/components/ui/Heading";
-import { Choice, Field, FieldLabel } from "@/components/ui/Field";
-import { Reveal } from "@/components/ui/Reveal";
+import { ArtBox, ArtText } from "@/components/ui/Art";
 import { SectionWrapper } from "@/components/ui/SectionWrapper";
 import { rsvp } from "@/content/client";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
 /**
- * Form RSVP.
+ * Form RSVP (layout5) — thẻ kem viền nhũ vàng, các dòng điền kẻ chấm.
  *
  * Dữ liệu đi thẳng tới Glow RSVP Hub theo đúng hợp đồng trong skill glow-rsvp:
  *
@@ -24,16 +21,15 @@ type Status = "idle" | "sending" | "sent" | "error";
  *   • Hub tự đổi "yes"/"no" thành Có/Không, nên gửi nguyên chuỗi đó.
  *
  * Thêm hay đổi tên field ở đây thì phải chạy lại:
- *   ~/glow-tools/glow-rsvp.sh fields <client> --fields "key=Nhãn;…"
+ *   ~/glow-tools/glow-rsvp.sh fields datkaren --fields "key=Nhãn;…"
  *
- * `rsvp.endpoint` còn trống (khung nền chưa nối Sheet) thì form vẫn chạy đủ
- * và báo thành công, chỉ không gửi đi đâu cả.
+ * Mọi vị trí là toạ độ artboard đo từ file thiết kế.
  */
 export function Rsvp() {
   const { guest } = useGuest();
   const [status, setStatus] = useState<Status>("idle");
   const [attending, setAttending] = useState<"yes" | "no">("yes");
-  const [guests, setGuests] = useState(0);
+  const [side, setSide] = useState<string>(rsvp.fields.side.options[0]);
 
   const personalized = rsvp.mode === "personalized";
   const fields = rsvp.fields;
@@ -42,13 +38,16 @@ export function Rsvp() {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const going = attending === "yes";
+    const guestsRaw = Number.parseInt(String(data.get("guests") ?? ""), 10);
 
     // Thứ tự các key ở đây chính là thứ tự cột trong Sheet của khách.
     const values: Record<string, string | number> = {
       name: guest?.name ?? String(data.get("name") ?? "").trim(),
+      phone: String(data.get("phone") ?? "").trim(),
+      side,
       attending,
-      guests: going ? guests : 0,
-      side: String(data.get("side") ?? ""),
+      guests: going ? (Number.isFinite(guestsRaw) && guestsRaw > 0 ? guestsRaw : 1) : 0,
+      diet: String(data.get("diet") ?? "").trim(),
       message: String(data.get("message") ?? "").trim(),
     };
 
@@ -63,7 +62,6 @@ export function Rsvp() {
     setStatus("sending");
 
     if (!rsvp.endpoint || !rsvp.client) {
-      // Chưa chạy skill glow-rsvp. Vẫn cho khách thấy màn cảm ơn khi dựng thử.
       console.info("[rsvp] chưa nối hub, dữ liệu sẽ gửi:", values);
       setStatus("sent");
       return;
@@ -83,122 +81,247 @@ export function Rsvp() {
   }
 
   return (
-    <SectionWrapper section="rsvp" width="prose" labelledBy="rsvp-title">
-      <SectionHead
-        eyebrow={rsvp.eyebrow}
-        title={
-          personalized && guest ? `${rsvp.greeting} ${guest.name}` : rsvp.title
-        }
-        titleId="rsvp-title"
-        intro={rsvp.note}
-      />
+    <SectionWrapper section="rsvp" artboard labelledBy="rsvp-title">
+      <h2 id="rsvp-title" data-reveal className="absolute inset-0 text-ink">
+        <ArtText as="span" x={540} y={232} size="lg" font="display" className="block">
+          {rsvp.title[0]}
+        </ArtText>
+        <ArtText as="span" x={540} y={304} size="lg" font="display" className="block">
+          {rsvp.title[1]}
+        </ArtText>
+      </h2>
 
-      <Reveal>
-        {status === "sent" ? (
-          <div role="status" className="flex flex-col items-center gap-stack text-center">
-            <Heading level="h3">{rsvp.successTitle}</Heading>
-            <Script>{rsvp.successNote}</Script>
-            <Button variant="outline" onClick={() => setStatus("idle")}>
-              Sửa lại câu trả lời
-            </Button>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-block">
-            {/* Khách đã có tên trong Sheet thì khỏi hỏi lại */}
-            {personalized && guest ? null : (
-              <Field label={fields.name.label} htmlFor="rsvp-name">
-                <input
-                  id="rsvp-name"
-                  name="name"
-                  required
-                  autoComplete="name"
-                  maxLength={80}
-                  placeholder={fields.name.placeholder}
-                  className="field-input"
-                />
-              </Field>
-            )}
+      {status === "sent" ? (
+        <div role="status" className="absolute inset-0 text-ink">
+          <ArtText x={540} y={800} size="lg" font="display">
+            {rsvp.successTitle}
+          </ArtText>
+          {rsvp.successNote.map((line, i) => (
+            <ArtText key={line} x={540} y={900 + i * 50} size="sm">
+              {line}
+            </ArtText>
+          ))}
+          <ArtBox
+            as="button"
+            type="button"
+            box={[334, 1060, 746, 1137]}
+            onClick={() => setStatus("idle")}
+            className="rounded-btn bg-crimson font-body text-art-sm text-surface"
+          >
+            {rsvp.editAgain}
+          </ArtBox>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} data-reveal className="absolute inset-0 text-ink">
+          <Label x={260} y={384} htmlFor="rsvp-name">
+            {fields.name.label}
+          </Label>
+          <ArtBox box={[262, 395, 842, 442]} className="rule-dotted">
+            <input
+              id="rsvp-name"
+              name="name"
+              required
+              autoComplete="name"
+              maxLength={80}
+              defaultValue={personalized ? guest?.name : undefined}
+              readOnly={personalized && Boolean(guest)}
+              className="art-input"
+            />
+          </ArtBox>
 
-            <fieldset className="flex flex-col gap-tight">
-              <FieldLabel as="legend">{fields.attending.label}</FieldLabel>
-              <Choice
-                name="attending"
-                value="yes"
-                checked={attending === "yes"}
-                onChange={() => setAttending("yes")}
+          <Label x={265} y={521} htmlFor="rsvp-phone">
+            {fields.phone.label}
+          </Label>
+          <ArtBox box={[266, 532, 846, 579]} className="rule-dotted">
+            <input
+              id="rsvp-phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={20}
+              className="art-input"
+            />
+          </ArtBox>
+
+          <fieldset>
+            <legend className="sr-only">{fields.side.label}</legend>
+            <ArtText aria-hidden x={264} y={688} size="md" font="display" align="left">
+              {fields.side.label}
+            </ArtText>
+            {fields.side.options.slice(0, 2).map((option, i) => (
+              <Radio
+                key={option}
+                name="side"
+                value={option}
+                checked={side === option}
+                onChange={() => setSide(option)}
+                x={i === 0 ? 262 : 498}
+                y={738}
+                textX={i === 0 ? 301 : 537}
+                baseline={762}
               >
-                {fields.attending.yes}
-              </Choice>
-              <Choice
+                {option}
+              </Radio>
+            ))}
+          </fieldset>
+
+          <fieldset>
+            <legend className="sr-only">{fields.attending.label}</legend>
+            <ArtText aria-hidden x={263} y={880} size="md" font="display" align="left">
+              {fields.attending.label}
+            </ArtText>
+            {(["yes", "no"] as const).map((value, i) => (
+              <Radio
+                key={value}
                 name="attending"
-                value="no"
-                checked={attending === "no"}
-                onChange={() => setAttending("no")}
+                value={value}
+                checked={attending === value}
+                onChange={() => setAttending(value)}
+                x={i === 0 ? 261 : 497}
+                y={930}
+                textX={i === 0 ? 300 : 536}
+                baseline={954}
               >
-                {fields.attending.no}
-              </Choice>
-            </fieldset>
+                {fields.attending[value]}
+              </Radio>
+            ))}
+          </fieldset>
 
-            {attending === "yes" ? (
-              <fieldset className="flex flex-col gap-tight">
-                <FieldLabel as="legend">{fields.guests.label}</FieldLabel>
-                <Choice
-                  name="guests"
-                  value="0"
-                  checked={guests === 0}
-                  onChange={() => setGuests(0)}
-                >
-                  {fields.guests.none}
-                </Choice>
-                {Array.from({ length: fields.guests.max }, (_, i) => i + 1).map((n) => (
-                  <Choice
-                    key={n}
-                    name="guests"
-                    value={String(n)}
-                    checked={guests === n}
-                    onChange={() => setGuests(n)}
-                  >
-                    {n} người
-                  </Choice>
-                ))}
-              </fieldset>
-            ) : null}
+          <Label x={518} y={1063} htmlFor="rsvp-guests" center>
+            {fields.guests.label}
+          </Label>
+          <ArtBox box={[266, 1080, 843, 1137]} className="rule-dotted">
+            <input
+              id="rsvp-guests"
+              name="guests"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={20}
+              disabled={attending === "no"}
+              className="art-input text-center disabled:text-tone-muted"
+            />
+          </ArtBox>
 
-            <Field label={fields.side.label} htmlFor="rsvp-side">
-              <select id="rsvp-side" name="side" defaultValue="" className="field-input">
-                <option value="">—</option>
-                {fields.side.options.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </Field>
+          <Label x={551} y={1239} htmlFor="rsvp-diet" center>
+            {fields.diet.label}
+          </Label>
+          <ArtBox box={[265, 1262, 842, 1311]} className="rule-dotted">
+            <input
+              id="rsvp-diet"
+              name="diet"
+              maxLength={160}
+              placeholder={fields.diet.placeholder}
+              className="art-input text-center"
+            />
+          </ArtBox>
 
-            <Field label={fields.message.label} htmlFor="rsvp-message">
-              <textarea
-                id="rsvp-message"
-                name="message"
-                maxLength={600}
-                placeholder={fields.message.placeholder}
-                className="field-input"
-              />
-            </Field>
+          <Label x={544} y={1423} htmlFor="rsvp-message" center>
+            {fields.message.label}
+          </Label>
+          <ArtBox box={[215, 1458, 883, 1561]} className="rounded-card border border-tone-line">
+            <textarea
+              id="rsvp-message"
+              name="message"
+              maxLength={600}
+              className="art-input resize-none py-[0.4em]"
+            />
+          </ArtBox>
 
-            <div className="flex flex-col items-center gap-stack">
-              <Button type="submit" disabled={status === "sending"}>
-                {status === "sending" ? rsvp.sending : rsvp.submit}
-              </Button>
-              <Caption>{rsvp.deadline}</Caption>
-              {status === "error" ? (
-                <p role="alert" className="text-small text-tone-accent">
-                  {rsvp.errorNote}
-                </p>
-              ) : null}
-            </div>
-          </form>
-        )}
-      </Reveal>
+          <ArtBox
+            as="button"
+            type="submit"
+            box={[394, 1599, 686, 1676]}
+            disabled={status === "sending"}
+            className="rounded-btn bg-crimson font-body text-art-sm text-surface shadow-paper disabled:bg-ink"
+          >
+            {status === "sending" ? rsvp.sending : rsvp.submit}
+          </ArtBox>
+
+          {status === "error" ? (
+            <ArtText role="alert" x={540} y={1720} size="xs" className="text-crimson">
+              {rsvp.errorNote}
+            </ArtText>
+          ) : null}
+        </form>
+      )}
     </SectionWrapper>
+  );
+}
+
+/** Nhãn một ô điền — chữ Foresta, đặt theo baseline như thiết kế. */
+function Label({
+  x,
+  y,
+  htmlFor,
+  center = false,
+  children,
+}: {
+  x: number;
+  y: number;
+  htmlFor: string;
+  center?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ArtText as="label" htmlFor={htmlFor} x={x} y={y} size="md" font="display" align={center ? "center" : "left"}>
+      {children}
+    </ArtText>
+  );
+}
+
+/**
+ * Một lựa chọn tròn như trên thiệp giấy: chấm đặc khi chọn, vòng rỗng khi
+ * không. Vùng chạm phủ cả chấm lẫn chữ; ô radio thật ẩn đi nhưng vẫn nhận
+ * bàn phím và trình đọc màn hình.
+ */
+function Radio({
+  name,
+  value,
+  checked,
+  onChange,
+  x,
+  y,
+  textX,
+  baseline,
+  children,
+}: {
+  name: string;
+  value: string;
+  checked: boolean;
+  onChange: () => void;
+  x: number;
+  y: number;
+  textX: number;
+  baseline: number;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <ArtBox
+        aria-hidden
+        box={[x, y, x + 26, y + 26]}
+        className={`rounded-full border-2 border-crimson ${checked ? "bg-crimson" : ""}`}
+      />
+      <ArtText aria-hidden x={textX} y={baseline} size="sm" align="left">
+        {children}
+      </ArtText>
+      <ArtBox
+        as="label"
+        box={[x - 12, y - 30, x + 210, y + 56]}
+        className="cursor-pointer rounded-card has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-crimson"
+      >
+        <input
+          type="radio"
+          name={name}
+          value={value}
+          checked={checked}
+          onChange={onChange}
+          className="sr-only"
+        />
+        <span className="sr-only">{children}</span>
+      </ArtBox>
+    </>
   );
 }

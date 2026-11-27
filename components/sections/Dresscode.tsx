@@ -1,46 +1,55 @@
-import { Caption, Heading, SectionHead } from "@/components/ui/Heading";
-import { Reveal } from "@/components/ui/Reveal";
+import { ArtBox, ArtText } from "@/components/ui/Art";
 import { SectionWrapper } from "@/components/ui/SectionWrapper";
 import { dresscode } from "@/content/client";
 
+/** Bốn chấm màu trên tấm thẻ chim ngậm (toạ độ artboard). */
+const DOTS: [number, number, number, number][] = [
+  [381, 1148, 448, 1215],
+  [472, 1141, 539, 1208],
+  [563, 1133, 630, 1201],
+  [654, 1126, 722, 1194],
+];
+
 /**
- * Trang phục: một câu dẫn và bảng màu.
- *
- * Ô màu đọc hex thẳng từ client.ts — đây là chỗ duy nhất trong site được phép
- * nhận mã màu từ nội dung, vì bảng màu là nội dung của khách chứ không phải
- * theme của site.
+ * Trang phục (layout4): đèn chùm, chim ngậm tấm thẻ bảng màu. Màu chấm lấy
+ * từ `dresscode.swatches`; đèn chùm và chim là hoạ tiết trong `design`.
  */
 export function Dresscode() {
   return (
-    <SectionWrapper section="dresscode" width="prose" labelledBy="dresscode-title">
-      <SectionHead
-        eyebrow={dresscode.eyebrow}
-        title={dresscode.title}
-        titleId="dresscode-title"
-      />
+    <SectionWrapper section="dresscode" artboard labelledBy="dresscode-title">
+      <div data-reveal className="absolute inset-0">
+        <ArtText x={540} y={463} size="sm" className="font-medium text-ink">
+          {dresscode.eyebrow}
+        </ArtText>
+        <ArtBox box={[379, 486, 701, 489]} className="bg-crimson" />
+        <ArtText as="h2" id="dresscode-title" x={540} y={570} size="lg" font="display" className="text-ink">
+          {dresscode.title}
+        </ArtText>
+      </div>
 
-      <Reveal className="flex flex-col items-center gap-stack text-center">
-        <Heading level="h3">{dresscode.headline}</Heading>
-        <Caption className="max-w-prose">{dresscode.note}</Caption>
-      </Reveal>
+      <ul data-reveal aria-label="Bảng màu gợi ý" className="contents">
+        {dresscode.swatches.slice(0, DOTS.length).map((swatch, i) => (
+          <ArtBox
+            as="li"
+            key={swatch.hex}
+            box={DOTS[i]}
+            title={swatch.name}
+            aria-label={swatch.name}
+            className="rounded-full"
+          >
+            {/* Màu chấm là dữ liệu của khách (client.ts), không phải token giao diện */}
+            <span className="block size-full rounded-full" style={{ backgroundColor: swatch.hex }} />
+          </ArtBox>
+        ))}
+      </ul>
 
-      {dresscode.swatches.length > 0 ? (
-        <Reveal delay={90} className="mt-block flex flex-col items-center gap-stack">
-          <ul className="grid w-full max-w-[18rem] grid-cols-4 gap-stack">
-            {dresscode.swatches.map((swatch) => (
-              <li key={swatch.hex} className="flex flex-col items-center gap-tight">
-                <span
-                  aria-hidden
-                  className="aspect-[3/4] w-full rounded-paper border border-tone-line"
-                  style={{ backgroundColor: swatch.hex }}
-                />
-                <span className="text-small text-tone-muted">{swatch.name}</span>
-              </li>
-            ))}
-          </ul>
-          {dresscode.avoid ? <Caption className="text-center">{dresscode.avoid}</Caption> : null}
-        </Reveal>
-      ) : null}
+      <div data-reveal className="absolute inset-0">
+        {dresscode.note.map((line, i) => (
+          <ArtText key={line} x={540} y={1434 + i * 36} size="sm" className="italic text-ink">
+            {line}
+          </ArtText>
+        ))}
+      </div>
     </SectionWrapper>
   );
 }

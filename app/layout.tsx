@@ -1,36 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro, Cormorant_Garamond, Pinyon_Script } from "next/font/google";
+import { Montserrat } from "next/font/google";
+import localFont from "next/font/local";
 
 import { meta } from "@/content/client";
 import { palette, themeCssVars } from "@/content/theme";
 import "./globals.css";
 
 /*
-  Cả ba font đều phải có subset "vietnamese", nếu không dấu tiếng Việt sẽ rơi
-  về font hệ thống và chữ bị lệch nét giữa các từ.
+  Foresta Monesta là font khách gửi kèm file thiết kế (brand/design-source).
+  Đã kiểm tra đủ bộ dấu tiếng Việt (ơ ư đ, dấu chồng) nên dùng thẳng cho mọi
+  tiêu đề có dấu. Tên cô dâu chú rể ở hero là hình vector lấy từ PDF, không
+  phụ thuộc font.
 
-  Cormorant khai báo cả italic thật: italic giả do trình duyệt kéo nghiêng làm
-  méo dấu (dấu huyền trong "và" biến thành dấu móc).
+  Montserrat lấy từ Google Fonts (có subset vietnamese) và khai cả italic
+  thật — italic giả do trình duyệt kéo nghiêng làm méo dấu.
 */
-const display = Cormorant_Garamond({
+const display = localFont({
+  src: "./fonts/Foresta-Monesta.ttf",
   variable: "--ff-display",
-  subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "500", "600"],
-  style: ["normal", "italic"],
   display: "swap",
 });
 
-const body = Be_Vietnam_Pro({
+const body = Montserrat({
   variable: "--ff-body",
   subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "500", "600"],
-  display: "swap",
-});
-
-const script = Pinyon_Script({
-  variable: "--ff-script",
-  subsets: ["latin", "vietnamese"],
-  weight: "400",
+  weight: ["300", "400", "500"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -53,14 +48,14 @@ export const viewport: Viewport = {
   /* Cho layout chạm tới sát tai thỏ — đó là điều làm env(safe-area-inset-*)
      trong globals.css có tác dụng. */
   viewportFit: "cover",
-  themeColor: palette.cream,
+  themeColor: palette.wine,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang={meta.lang}
-      className={`${display.variable} ${body.variable} ${script.variable}`}
+      className={`${display.variable} ${body.variable}`}
     >
       <head>
         {/* Token của content/theme.ts, in ra dưới dạng CSS variable */}

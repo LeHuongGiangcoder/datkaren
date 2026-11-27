@@ -34,3 +34,7 @@ export function divider(name: string | null | undefined): Asset | null {
 export function element(name: string | null | undefined): Asset | null {
   return lookup(assets.elements as Record<string, Asset>, name);
 }
+
+export function mask(name: string | null | undefined): Asset | null {
+  return lookup(assets.masks as Record<string, Asset>, name);
+}

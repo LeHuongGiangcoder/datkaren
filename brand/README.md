@@ -11,7 +11,7 @@ Lệnh này chép file sang `public/brand/`, đọc kích thước từng ảnh,
 là sửa khối `design` trong `content/client.ts`, và gõ sai tên file thì
 TypeScript báo đỏ ngay chứ không âm thầm mất ảnh.
 
-## Bốn thư mục, bốn vai trò
+## Năm thư mục, năm vai trò
 
 | Thư mục | Dùng làm gì | Nên là |
 |---|---|---|
@@ -19,6 +19,11 @@ TypeScript báo đỏ ngay chứ không âm thầm mất ảnh.
 | `backgrounds/` | Ảnh nền full-bleed của một section | ảnh dọc, cạnh dài ≥ 1600px, `.webp`/`.jpg` |
 | `elements/` | Hoạ tiết rời: hoa, ruy băng, con dấu, monogram | **nền trong suốt**, `.webp`/`.png`/`.svg` |
 | `dividers/` | Dải ngăn cưỡi lên đường nối hai section | ảnh lặp được theo chiều ngang, nền trong suốt |
+| `masks/` | Mặt nạ cắt mép nền section (giấy xé) — gắn qua `edge` trong `design` | `.svg`, phần tô là phần giữ lại, `preserveAspectRatio="none"` |
+
+Thư mục `*-source/` (vd. `elements-source/`, `design-source/`) bị gitignore —
+chỗ cất file gốc khách gửi (layout PNG, font, ảnh chưa cắt) để đối chiếu, script
+không đọc tới.
 
 Dải ngăn được tô bằng **màu chữ của section** qua CSS mask, nên file chỉ cần
 đúng hình — màu trong file bị bỏ qua. Nhờ vậy một dải ren dùng được cho cả
