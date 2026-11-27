@@ -74,8 +74,8 @@ export type DecorPlacement = {
   /**
    * Thay ảnh tĩnh bằng hoạt cảnh thật từ atlas trong brand/sprites:
    *   "swallow"    chim đập cánh, lặp mãi
-   *   "lily-white" hoa ly trắng nở một lần khi thiệp mở
-   *   "lily-red"   hoa ly đỏ nở một lần, trễ hơn hoa trắng 0.25s
+   *   "lily-white" hoa ly trắng nở nốt (từ hé nửa chừng) một lần khi thiệp mở
+   *   "lily-red"   hoa ly đỏ như trên, trễ hơn hoa trắng 0.15s
    * `name` phải là ảnh tĩnh tương ứng (swallow / lily-white / lily-red): nó là
    * khung chuẩn để đặt hoạt cảnh và là chỗ dựa khi atlas không tải được.
    */

@@ -91,8 +91,8 @@ export function Motion() {
         },
       );
       /*
-        Hoạ tiết `flyIn` (đôi én ở hero): xuất phát hẳn ngoài màn hình rồi bay
-        về chỗ, so le nhau. Hiện rõ ngay từ đầu (không mờ dần tại chỗ) — chỗ
+        Hoạ tiết `flyIn` (đôi én ở hero): vừa mở là bay vào ngay, xuất phát
+        hẳn ngoài màn hình rồi bay về chỗ, con sau so le một chút. Hiện rõ ngay từ đầu (không mờ dần tại chỗ) — chỗ
         xuất phát đã nằm ngoài khung nên không ai thấy nó "bật" ra. Vị trí xuất
         phát tính theo % kích thước của chính nó.
       */
@@ -108,9 +108,9 @@ export function Motion() {
             xPercent: 0,
             yPercent: 0,
             opacity: 1,
-            duration: 3.2,
-            ease: "power1.out",
-            delay: 0.4 + i * 0.5,
+            duration: 1.8,
+            ease: "power2.out",
+            delay: i * 0.15,
             overwrite: "auto",
           },
         );

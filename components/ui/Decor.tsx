@@ -99,8 +99,8 @@ export function Decor({
 /** Tên atlas (và poster) trong brand/sprites cho từng loại hoạt cảnh. */
 const MOTION_ATLAS: Record<NonNullable<DecorPlacement["motion"]>, { atlas: string; poster?: string }> = {
   swallow: { atlas: "swallow-flight" },
-  "lily-white": { atlas: "lily-white-bloom", poster: "lily-white-bud" },
-  "lily-red": { atlas: "lily-red-bloom", poster: "lily-red-bud" },
+  "lily-white": { atlas: "lily-white-bloom", poster: "lily-white-half" },
+  "lily-red": { atlas: "lily-red-bloom", poster: "lily-red-half" },
 };
 
 /** Đọc bề rộng `w-[NN%]` trong `at` để trình duyệt tải đúng cỡ ảnh. */

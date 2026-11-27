@@ -12,8 +12,8 @@ import type { Asset } from "@/lib/assets";
  * (xem thư mục brand/sprites). Dùng qua `Decor` với tuỳ chọn `motion`.
  *
  *   swallow     8 khung, một chu kỳ đập cánh 640ms, lặp mãi
- *   lily-white  121 khung, nở một lần trong 1.6s rồi giữ khung cuối
- *   lily-red    như trên, 1.5s và trễ 0.25s so với hoa trắng
+ *   lily-white  121 khung, nở nốt từ khung hé nửa chừng trong 0.9s rồi giữ khung cuối
+ *   lily-red    như trên, 0.85s và trễ 0.15s so với hoa trắng
  *
  * Ảnh tĩnh `art` của hoạ tiết vẫn là chỗ dựa: hộp của nó là khung chuẩn để đặt
  * canvas (`FIT`), nên đổi `at` trong content/client.ts là hoạ tiết động dời
@@ -45,10 +45,15 @@ const CELL: Record<MotionKind, { w: number; h: number }> = {
 
 const SWALLOW = { cycleMs: 640, frames: 8, columns: 4 };
 const LILY = { frames: 121, columns: 11 };
+/**
+ * Hoa không nở từ nụ: bắt đầu ở khung đã hé nửa chừng (`BLOOM_FROM`, khung 54
+ * của 121 — cũng là ảnh poster `lily-*-half` hiện trong lúc chờ atlas) rồi nở
+ * nốt phần còn lại. Thời lượng là cho đoạn còn lại đó.
+ */
+const BLOOM_FROM = 0.45;
 const BLOOM: Record<"lily-white" | "lily-red", { durationMs: number; delayMs: number }> = {
-  /* Kit gốc là 2.85s / 2.65s; tăng tốc theo yêu cầu, giữ nguyên tỉ lệ giữa hai bông. */
-  "lily-white": { durationMs: 1600, delayMs: 0 },
-  "lily-red": { durationMs: 1500, delayMs: 250 },
+  "lily-white": { durationMs: 900, delayMs: 0 },
+  "lily-red": { durationMs: 850, delayMs: 150 },
 };
 
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
@@ -132,7 +137,7 @@ type Props = {
   art: Asset;
   /** Atlas các khung hình. */
   atlas: Asset;
-  /** Ảnh hiện trong lúc chờ atlas / chờ thiệp mở (nụ hoa chưa nở). */
+  /** Ảnh hiện trong lúc chờ atlas tải (hoa hé nửa chừng — khung bắt đầu nở). */
   poster?: Asset | null;
   sizes: string;
   priority?: boolean;
@@ -169,7 +174,7 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
       }
       atlasRef.current = img;
       if (kind === "swallow") drawFrame(ctx, img, cell, SWALLOW.columns, 0);
-      else drawBloom(ctx, img, cell, 0);
+      else drawBloom(ctx, img, cell, BLOOM_FROM);
       setReady(true);
     };
     img.onerror = () => {
@@ -240,9 +245,9 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
     const t0 = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      const progress = Math.max(0, Math.min(1, (now - t0 - delayMs) / durationMs));
-      drawBloom(ctx, img, cell, progress);
-      if (progress < 1) raf = requestAnimationFrame(tick);
+      const t = Math.max(0, Math.min(1, (now - t0 - delayMs) / durationMs));
+      drawBloom(ctx, img, cell, BLOOM_FROM + (1 - BLOOM_FROM) * t);
+      if (t < 1) raf = requestAnimationFrame(tick);
     };
     // Rời tab giữa chừng thì nhảy thẳng tới khung cuối, như kit đề nghị.
     const onHide = () => {
@@ -260,7 +265,7 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
 
   const box = { left: pct(fit.left), top: pct(fit.top), width: pct(fit.width) };
   // Én: ảnh tĩnh (cánh giương cao) hiện cho tới khi canvas sẵn sàng, rồi ẩn đi.
-  // Hoa: ảnh tĩnh đã nở chỉ hiện khi atlas lỗi; chờ thì hiện nụ (poster).
+  // Hoa: ảnh tĩnh đã nở chỉ hiện khi atlas lỗi; chờ thì hiện khung hé nửa (poster).
   const showStatic = failed || (!isBloom && !ready);
 
   return (
