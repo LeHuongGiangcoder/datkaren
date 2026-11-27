@@ -123,6 +123,8 @@ export const design: Record<SectionId, SectionDesign> = {
       { name: "carnation", at: "left-[19.46%] top-[19.24%] w-[9.92%]", rotate: -135.0 },
       { name: "peony", at: "left-[69.7%] top-[63.34%] w-[9.66%]", rotate: 124.2 },
       { name: "swallow", at: "left-[70.72%] top-[6.41%] w-[20.52%]", rotate: -25.1, flip: true },
+      /* Con thứ hai cho thành một đôi — bay chéo lên, hướng về con phía trên */
+      { name: "swallow", at: "left-[4%] top-[59%] w-[18%]", rotate: -45 },
     ],
   },
   loveStory: { anchor: "love-story", tone: "paper" },

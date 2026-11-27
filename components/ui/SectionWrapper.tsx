@@ -23,6 +23,12 @@ type SectionWrapperProps = {
    * rộng, con đặt bằng toạ độ artboard (xem components/ui/Art.tsx).
    */
   artboard?: boolean;
+  /**
+   * Cao ít nhất bằng màn hình (100svh). Điện thoại đời mới dài hơn tỉ lệ
+   * artboard: nền phủ kín màn, tấm thiệp đứng giữa theo chiều dọc — không kéo
+   * giãn, nên hoa và chữ không méo. Chỉ dùng cùng `artboard`.
+   */
+  fillViewport?: boolean;
   /** Section đầu trang: tải ảnh nền và hoạ tiết ngay, không chờ cuộn tới. */
   priority?: boolean;
   labelledBy?: string;
@@ -49,6 +55,7 @@ export function SectionWrapper({
   flush = false,
   width = "site",
   artboard = false,
+  fillViewport = false,
   priority = false,
   labelledBy,
   className = "",
@@ -87,6 +94,10 @@ export function SectionWrapper({
       }
     : undefined;
 
+  const decor = spec.decor?.map((item, i) => (
+    <Decor key={`${item.name}-${i}`} {...item} priority={priority} />
+  ));
+
   return (
     <section
       id={spec.anchor}
@@ -95,7 +106,13 @@ export function SectionWrapper({
       className={[
         "relative isolate overflow-x-clip text-tone-fg",
         edge ? "" : "bg-tone-bg",
-        artboard ? "artboard" : flush ? "" : "py-section",
+        artboard
+          ? fillViewport
+            ? "flex min-h-svh flex-col justify-center"
+            : ""
+          : flush
+            ? ""
+            : "py-section",
         className,
       ]
         .filter(Boolean)
@@ -137,7 +154,7 @@ export function SectionWrapper({
         />
       ) : null}
 
-      {spec.decor?.map((item, i) => <Decor key={`${item.name}-${i}`} {...item} priority={priority} />)}
+      {artboard ? null : decor}
 
       {divider ? (
         <div
@@ -157,7 +174,18 @@ export function SectionWrapper({
         />
       ) : null}
 
-      {container ? <div className={container}>{children}</div> : children}
+      {artboard ? (
+        /* Tấm thiệp: hoạ tiết và nội dung đặt theo % của khung này. Không đặt
+           z-index để hoạ tiết (-z-10) vẫn xếp lớp chung với nền của section. */
+        <div className="artboard relative w-full">
+          {decor}
+          {children}
+        </div>
+      ) : container ? (
+        <div className={container}>{children}</div>
+      ) : (
+        children
+      )}
     </section>
   );
 }

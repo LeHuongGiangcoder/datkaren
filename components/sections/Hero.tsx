@@ -12,7 +12,7 @@ import { couple, hero } from "@/content/client";
  */
 export function Hero() {
   return (
-    <SectionWrapper section="hero" artboard priority labelledBy="hero-title">
+    <SectionWrapper section="hero" artboard fillViewport priority labelledBy="hero-title">
       <h1 id="hero-title" className="sr-only">
         {hero.title} {couple.groom} &amp; {couple.bride}, {hero.date}
       </h1>
