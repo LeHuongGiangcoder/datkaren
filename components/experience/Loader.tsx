@@ -4,46 +4,54 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useExperience } from "@/components/experience/ExperienceProvider";
-import { couple, hero, loader } from "@/content/client";
-import { element, sprite } from "@/lib/assets";
+import { hero, loader } from "@/content/client";
+import { artboard } from "@/content/theme";
+import { background as resolveBackground, sprite } from "@/lib/assets";
 
-/** Thời gian tối thiểu giữ màn loader (ms) để tránh nháy khi ảnh đã nằm trong cache. */
-const MIN_DISPLAY_MS = 550;
-/** Giới hạn an toàn (ms) để mạng chậm hay lỗi không bao giờ kẹt khách ngoài loader. */
-const MAX_WAIT_MS = 8000;
+/** Thông số bộ motion hoa ly (brand/design-source/lily-bloom/ANIMATION_GUIDE.md). */
+const LILY = {
+  cell: 256,
+  columns: 11,
+  frames: 121,
+  white: { durationMs: 2850, delayMs: 0 },
+  red: { durationMs: 2650, delayMs: 350 },
+} as const;
+
+/** Thời gian tối đa chờ preload (ms) để mạng chậm/lỗi không kẹt khách ngoài loader. */
+const MAX_WAIT_MS = 9500;
 
 /**
- * Màn loader mở đầu: dùng sẵn các hoạ tiết của bộ thiệp (khung oval, chữ tên
- * viết tay, hoa ly trắng/đỏ, chim én) để hiển thị trong lúc preload toàn bộ ảnh
- * của Hero, sprite chim én, nền giấy nối xuống section Thời gian và web font.
+ * Màn loader mở đầu: dùng đúng nền đỏ `paper-red` của thiệp chính và bộ
+ * motion hoa ly nở 121 khung hình (`lily-white-bloom` + `lily-red-bloom`).
+ * Không mượn khung hay hoạ tiết của Hero.
  *
- * Chỉ khi xong (hoặc quá ngưỡng an toàn) mới mờ dần và nhả `finishPreload()`,
- * lúc đó `ExperienceProvider` mở khoá cuộn và kích hoạt hiệu ứng vào Hero.
+ * Khi vừa preload xong toàn bộ Hero/mép nối Thời gian vừa chạy xong nhịp nở
+ * của hoa ly, màn loader mờ dần bằng hiệu ứng blur mượt mà để lộ Hero phía sau.
  */
 export function Loader() {
   const { ready, finishPreload } = useExperience();
   const [progress, setProgress] = useState(0);
+  const [atlasesReady, setAtlasesReady] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const whiteCanvasRef = useRef<HTMLCanvasElement>(null);
+  const redCanvasRef = useRef<HTMLCanvasElement>(null);
+  const whiteAtlasRef = useRef<HTMLImageElement | null>(null);
+  const redAtlasRef = useRef<HTMLImageElement | null>(null);
   const doneRef = useRef(false);
 
-  const frame = element("frame-oval");
-  const names = element("names-script");
-  const lilyWhite = element("lily-white");
-  const lilyRed = element("lily-red");
-  const swallow = element("swallow");
+  const paperRed = resolveBackground("paper-red");
+  const whiteAtlas = sprite("lily-white-bloom");
+  const whitePoster = sprite("lily-white-closed");
+  const redAtlas = sprite("lily-red-bloom");
+  const redPoster = sprite("lily-red-closed");
 
   const complete = useCallback(() => {
     if (doneRef.current) return;
     doneRef.current = true;
     finishPreload();
   }, [finishPreload]);
-
-  const beginExit = useCallback(() => {
-    setProgress(100);
-    setLeaving(true);
-  }, []);
 
   useEffect(() => {
     if (!loader.enabled) {
@@ -53,35 +61,42 @@ export function Loader() {
     if (ready) return;
 
     let cancelled = false;
-    const startedAt = performance.now();
-    const tasks: Promise<void>[] = [];
+    let raf = 0;
+    let preloadDone = false;
+    let bloomDone = false;
+    let exited = false;
 
-    // 1. Theo dõi trực tiếp các thẻ <img> đã render trong Hero, mép nối Thời gian và Intro
-    //    để khớp đúng URL /_next/image theo DPR và kích thước màn hình hiện tại.
+    const triggerExit = () => {
+      if (cancelled || exited) return;
+      if (!preloadDone || !bloomDone) return;
+      exited = true;
+      setProgress(100);
+      setLeaving(true);
+    };
+
+    // 1. Preload tất cả ảnh trong Hero, mép nối Hero → Thời gian, Intro (nếu bật),
+    //    atlas chim én và web font.
+    const preloadTasks: Promise<void>[] = [];
     const targets = document.querySelectorAll<HTMLImageElement>(
       "#hero img, #thong-tin > div:first-child img, #thong-tin > .artboard > span:nth-child(-n+3) img, [role='dialog'] img",
     );
 
     targets.forEach((img) => {
       if (img.loading === "lazy") img.loading = "eager";
-      tasks.push(waitForImageElement(img));
+      preloadTasks.push(waitForImageElement(img));
     });
 
-    // 2. Preload atlas chim én cho canvas MotionArt trong Hero.
     const swallowAtlas = sprite("swallow-flight");
-    if (swallowAtlas) {
-      tasks.push(preloadUrl(swallowAtlas.src));
-    }
+    if (swallowAtlas) preloadTasks.push(loadDecodedImage(swallowAtlas.src).then(() => undefined));
 
-    // 3. Đợi web font (Foresta Monesta + Montserrat) sẵn sàng để chữ Hero không nhảy font.
     if (document.fonts?.ready) {
-      tasks.push(document.fonts.ready.then(() => undefined).catch(() => undefined));
+      preloadTasks.push(document.fonts.ready.then(() => undefined).catch(() => undefined));
     }
 
-    const total = Math.max(tasks.length, 1);
+    const total = Math.max(preloadTasks.length, 1);
     let finished = 0;
 
-    tasks.forEach((task) => {
+    preloadTasks.forEach((task) => {
       task.finally(() => {
         if (cancelled) return;
         finished += 1;
@@ -89,26 +104,93 @@ export function Loader() {
       });
     });
 
-    const safetyTimer = window.setTimeout(() => {
-      if (!cancelled) beginExit();
-    }, MAX_WAIT_MS);
-
-    Promise.all(tasks).then(() => {
+    Promise.all(preloadTasks).then(() => {
       if (cancelled) return;
-      const elapsed = performance.now() - startedAt;
-      const remaining = Math.max(0, MIN_DISPLAY_MS - elapsed);
-      window.setTimeout(() => {
-        if (!cancelled) beginExit();
-      }, remaining);
+      preloadDone = true;
+      triggerExit();
     });
+
+    // 2. Tải 2 atlas hoa ly nở và chạy đúng bộ motion 121 khung hình (nở từ nụ → mãn khai).
+    const loadLilies = async () => {
+      const [wImg, rImg] = await Promise.all([
+        whiteAtlas ? loadDecodedImage(whiteAtlas.src) : Promise.resolve(null),
+        redAtlas ? loadDecodedImage(redAtlas.src) : Promise.resolve(null),
+      ]);
+      if (cancelled) return;
+
+      whiteAtlasRef.current = wImg;
+      redAtlasRef.current = rImg;
+
+      const wCtx = whiteCanvasRef.current?.getContext("2d");
+      const rCtx = redCanvasRef.current?.getContext("2d");
+      if (wCtx && rCtx) {
+        wCtx.imageSmoothingQuality = "high";
+        rCtx.imageSmoothingQuality = "high";
+      }
+
+      if (!wImg || !rImg || !wCtx || !rCtx) {
+        bloomDone = true;
+        triggerExit();
+        return;
+      }
+
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) {
+        drawBloom(wCtx, wImg, 1);
+        drawBloom(rCtx, rImg, 1);
+        setAtlasesReady(true);
+        bloomDone = true;
+        window.setTimeout(triggerExit, 350);
+        return;
+      }
+
+      drawBloom(wCtx, wImg, 0);
+      drawBloom(rCtx, rImg, 0);
+      setAtlasesReady(true);
+
+      const t0 = performance.now();
+      const tick = (now: number) => {
+        if (cancelled) return;
+        const wProgress = Math.max(
+          0,
+          Math.min(1, (now - t0 - LILY.white.delayMs) / LILY.white.durationMs),
+        );
+        const rProgress = Math.max(
+          0,
+          Math.min(1, (now - t0 - LILY.red.delayMs) / LILY.red.durationMs),
+        );
+
+        drawBloom(wCtx, wImg, wProgress);
+        drawBloom(rCtx, rImg, rProgress);
+
+        if (wProgress < 1 || rProgress < 1) {
+          raf = requestAnimationFrame(tick);
+        } else {
+          bloomDone = true;
+          triggerExit();
+        }
+      };
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    loadLilies();
+
+    const safetyTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      preloadDone = true;
+      bloomDone = true;
+      triggerExit();
+    }, MAX_WAIT_MS);
 
     return () => {
       cancelled = true;
+      cancelAnimationFrame(raf);
       window.clearTimeout(safetyTimer);
     };
-  }, [ready, complete, beginExit]);
+  }, [ready, complete, whiteAtlas, redAtlas]);
 
-  // Hoàn tất khi transition opacity kết thúc — có fallback cho reduced-motion.
+  // Hoàn tất khi hiệu ứng blur/opacity kết thúc — có fallback cho reduced-motion.
   useEffect(() => {
     if (!leaving) return;
     const node = rootRef.current;
@@ -124,7 +206,7 @@ export function Loader() {
       complete();
       return;
     }
-    const fallback = window.setTimeout(complete, 600);
+    const fallback = window.setTimeout(complete, 1050);
     return () => window.clearTimeout(fallback);
   }, [leaving, complete]);
 
@@ -144,123 +226,139 @@ export function Loader() {
           complete();
         }
       }}
-      className="page-loader fixed inset-0 z-[60] flex flex-col items-center justify-center bg-wine-deep px-gutter text-ivory"
+      className="page-loader fixed inset-0 z-[60] flex justify-center bg-wine-deep text-ivory"
     >
-      <div className="page-loader__glow pointer-events-none absolute inset-0" aria-hidden />
+      <div className="relative flex h-full w-full max-w-column flex-col items-center justify-center overflow-hidden bg-wine px-gutter shadow-lift">
+        {paperRed ? (
+          <Image
+            src={paperRed.src}
+            alt=""
+            fill
+            priority
+            fetchPriority="high"
+            sizes={`(max-width: ${artboard.column}) 100vw, ${artboard.column}`}
+            className="pointer-events-none object-cover"
+          />
+        ) : null}
 
-      <div className="relative flex w-full max-w-[18rem] flex-col items-center gap-stack">
-        {/* Bó hoa + khung oval + tên viết tay từ chính thư mục brand/elements */}
-        <div className="relative flex w-full items-center justify-center">
-          {swallow ? (
-            <span
-              aria-hidden
-              className="page-loader__float pointer-events-none absolute -top-[10%] right-[4%] z-20 w-[26%] select-none"
-            >
-              <Image
-                src={swallow.src}
-                alt=""
-                width={swallow.width ?? 476}
-                height={swallow.height ?? 714}
-                sizes="120px"
-                loading="eager"
-                className="h-auto w-full -rotate-12 -scale-x-100"
-              />
-            </span>
-          ) : null}
-
-          {lilyWhite ? (
-            <span
-              aria-hidden
-              className="pointer-events-none absolute top-[14%] left-[2%] z-20 w-[34%] select-none"
-            >
-              <Image
-                src={lilyWhite.src}
-                alt=""
-                width={lilyWhite.width ?? 416}
-                height={lilyWhite.height ?? 368}
-                sizes="140px"
-                loading="eager"
-                className="h-auto w-full"
-              />
-            </span>
-          ) : null}
-
-          {lilyRed ? (
-            <span
-              aria-hidden
-              className="pointer-events-none absolute top-[30%] left-[8%] z-20 w-[20%] select-none"
-            >
-              <Image
-                src={lilyRed.src}
-                alt=""
-                width={lilyRed.width ?? 242}
-                height={lilyRed.height ?? 256}
-                sizes="90px"
-                loading="eager"
-                className="h-auto w-full"
-              />
-            </span>
-          ) : null}
-
-          <div className="relative w-[76%]">
-            {frame ? (
-              <Image
-                src={frame.src}
-                alt=""
-                width={frame.width ?? 1024}
-                height={frame.height ?? 1536}
-                sizes="(max-width: 30rem) 58vw, 240px"
-                loading="eager"
-                fetchPriority="high"
-                className="h-auto w-full"
-              />
-            ) : (
-              <div className="aspect-[2/3] w-full rounded-full border border-gold-soft/50 bg-surface" />
-            )}
-
-            {names ? (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-[16%]">
+        <div className="page-loader__content relative z-10 flex w-full max-w-[16rem] flex-col items-center gap-stack">
+          {/* Cặp hoa ly nở từ bộ motion lily-bloom */}
+          <div aria-hidden className="relative aspect-square w-full">
+            <span className="absolute top-[2%] left-[2%] block aspect-square w-[78%]">
+              {whitePoster && !atlasesReady ? (
                 <Image
-                  src={names.src}
-                  alt={`${couple.groom} & ${couple.bride}`}
-                  width={names.width ?? 611}
-                  height={names.height ?? 330}
-                  sizes="(max-width: 30rem) 42vw, 180px"
+                  src={whitePoster.src}
+                  alt=""
+                  width={whitePoster.width ?? 256}
+                  height={whitePoster.height ?? 256}
+                  sizes="200px"
                   loading="eager"
-                  fetchPriority="high"
-                  className="h-auto w-full"
+                  className="h-full w-full object-contain"
                 />
-              </div>
-            ) : null}
+              ) : null}
+              <canvas
+                ref={whiteCanvasRef}
+                width={LILY.cell}
+                height={LILY.cell}
+                className="absolute inset-0 h-full w-full object-contain"
+                style={{ opacity: atlasesReady ? 1 : 0 }}
+              />
+            </span>
+
+            <span className="absolute right-[2%] bottom-[4%] block aspect-square w-[64%]">
+              {redPoster && !atlasesReady ? (
+                <Image
+                  src={redPoster.src}
+                  alt=""
+                  width={redPoster.width ?? 256}
+                  height={redPoster.height ?? 256}
+                  sizes="170px"
+                  loading="eager"
+                  className="h-full w-full object-contain"
+                />
+              ) : null}
+              <canvas
+                ref={redCanvasRef}
+                width={LILY.cell}
+                height={LILY.cell}
+                className="absolute inset-0 h-full w-full object-contain"
+                style={{ opacity: atlasesReady ? 1 : 0 }}
+              />
+            </span>
           </div>
-        </div>
 
-        <div className="flex flex-col items-center gap-tight text-center">
-          <p className="font-display text-h4 tracking-[0.06em] text-ivory">
-            {hero.title} · {hero.date}
-          </p>
+          <div className="flex flex-col items-center gap-tight text-center">
+            <p className="font-display text-h4 tracking-[0.06em] text-ivory">
+              {hero.title} · {hero.date}
+            </p>
 
-          <div
-            role="progressbar"
-            aria-label={loader.label}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-            className="mt-tight h-[2px] w-40 overflow-hidden rounded-full bg-ivory/20"
-          >
             <div
-              className="h-full w-full origin-left bg-gold-soft transition-transform duration-fast ease-glow"
-              style={{ transform: `scaleX(${Math.max(0.06, progress / 100)})` }}
-            />
-          </div>
+              role="progressbar"
+              aria-label={loader.label}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              className="mt-tight h-[2px] w-40 overflow-hidden rounded-full bg-ivory/20"
+            >
+              <div
+                className="h-full w-full origin-left bg-gold-soft transition-transform duration-fast ease-glow"
+                style={{ transform: `scaleX(${Math.max(0.06, progress / 100)})` }}
+              />
+            </div>
 
-          <p className="text-eyebrow tracking-[0.2em] text-sand uppercase">
-            {loader.status} {progress}%
-          </p>
+            <p className="text-eyebrow tracking-[0.2em] text-sand uppercase">
+              {loader.status} {progress}%
+            </p>
+          </div>
         </div>
       </div>
     </div>
   );
+}
+
+/** Hoà hai khung liền kề trong atlas 121 khung (source-over + lighter). */
+function drawBloom(
+  ctx: CanvasRenderingContext2D,
+  atlas: HTMLImageElement,
+  progress: number,
+) {
+  const { cell, columns, frames } = LILY;
+  const position = Math.max(0, Math.min(1, progress)) * (frames - 1);
+  const index = Math.floor(position);
+  const mix = position - index;
+
+  ctx.clearRect(0, 0, cell, cell);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1 - mix;
+  ctx.drawImage(
+    atlas,
+    (index % columns) * cell,
+    Math.floor(index / columns) * cell,
+    cell,
+    cell,
+    0,
+    0,
+    cell,
+    cell,
+  );
+  if (mix > 0) {
+    const next = index + 1;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = mix;
+    ctx.drawImage(
+      atlas,
+      (next % columns) * cell,
+      Math.floor(next / columns) * cell,
+      cell,
+      cell,
+      0,
+      0,
+      cell,
+      cell,
+    );
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
 }
 
 function waitForImageElement(img: HTMLImageElement): Promise<void> {
@@ -288,23 +386,18 @@ function waitForImageElement(img: HTMLImageElement): Promise<void> {
   });
 }
 
-function preloadUrl(src: string): Promise<void> {
+function loadDecodedImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new window.Image();
     img.decoding = "async";
-    const done = () => {
-      img.onload = null;
-      img.onerror = null;
-      resolve();
-    };
     img.onload = () => {
       if (typeof img.decode === "function") {
-        img.decode().catch(() => undefined).finally(done);
+        img.decode().catch(() => undefined).finally(() => resolve(img));
       } else {
-        done();
+        resolve(img);
       }
     };
-    img.onerror = done;
+    img.onerror = () => resolve(null);
     img.src = src;
   });
 }
