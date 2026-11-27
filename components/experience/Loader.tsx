@@ -8,25 +8,30 @@ import { hero, loader } from "@/content/client";
 import { artboard } from "@/content/theme";
 import { background as resolveBackground, sprite } from "@/lib/assets";
 
-/** Thông số bộ motion hoa ly (brand/design-source/lily-bloom/ANIMATION_GUIDE.md). */
+/**
+ * Bộ motion hoa ly (brand/design-source/lily-bloom): bắt đầu từ khung hé
+ * nửa chừng (`BLOOM_FROM = 0.45`, khớp poster `lily-*-half`) để trạng thái mở
+ * đầu đã mềm mại, rồi nở nốt tới mãn khai và giữ lại một nhịp trước khi blur.
+ */
 const LILY = {
   cell: 256,
   columns: 11,
   frames: 121,
-  white: { durationMs: 2850, delayMs: 0 },
-  red: { durationMs: 2650, delayMs: 350 },
+  bloomFrom: 0.45,
+  white: { durationMs: 1900, delayMs: 0 },
+  red: { durationMs: 1850, delayMs: 260 },
 } as const;
 
+/** Dừng nhẹ sau khi hoa nở trọn vẹn để khách ngắm cảnh cuối trước khi blur. */
+const HOLD_AFTER_BLOOM_MS = 450;
 /** Thời gian tối đa chờ preload (ms) để mạng chậm/lỗi không kẹt khách ngoài loader. */
 const MAX_WAIT_MS = 9500;
 
 /**
- * Màn loader mở đầu: dùng đúng nền đỏ `paper-red` của thiệp chính và bộ
- * motion hoa ly nở 121 khung hình (`lily-white-bloom` + `lily-red-bloom`).
- * Không mượn khung hay hoạ tiết của Hero.
- *
- * Khi vừa preload xong toàn bộ Hero/mép nối Thời gian vừa chạy xong nhịp nở
- * của hoa ly, màn loader mờ dần bằng hiệu ứng blur mượt mà để lộ Hero phía sau.
+ * Màn loader mở đầu (nền giấy kem sáng `paper-cream`): dùng bộ motion hoa ly
+ * nở 121 khung hình (`lily-white-bloom` + `lily-red-bloom`), không mượn frame
+ * của Hero. Khi preload xong Hero/mép nối Thời gian và hoa đã nở hết, chờ một
+ * nhịp ngắn rồi mờ dần bằng hiệu ứng blur chậm sang Hero.
  */
 export function Loader() {
   const { ready, finishPreload } = useExperience();
@@ -37,15 +42,13 @@ export function Loader() {
   const rootRef = useRef<HTMLDivElement>(null);
   const whiteCanvasRef = useRef<HTMLCanvasElement>(null);
   const redCanvasRef = useRef<HTMLCanvasElement>(null);
-  const whiteAtlasRef = useRef<HTMLImageElement | null>(null);
-  const redAtlasRef = useRef<HTMLImageElement | null>(null);
   const doneRef = useRef(false);
 
-  const paperRed = resolveBackground("paper-red");
+  const paperCream = resolveBackground("paper-cream");
   const whiteAtlas = sprite("lily-white-bloom");
-  const whitePoster = sprite("lily-white-closed");
+  const whitePoster = sprite("lily-white-half");
   const redAtlas = sprite("lily-red-bloom");
-  const redPoster = sprite("lily-red-closed");
+  const redPoster = sprite("lily-red-half");
 
   const complete = useCallback(() => {
     if (doneRef.current) return;
@@ -62,16 +65,23 @@ export function Loader() {
 
     let cancelled = false;
     let raf = 0;
+    let holdTimer = 0;
     let preloadDone = false;
     let bloomDone = false;
     let exited = false;
 
-    const triggerExit = () => {
+    const triggerExit = (immediate = false) => {
       if (cancelled || exited) return;
       if (!preloadDone || !bloomDone) return;
       exited = true;
       setProgress(100);
-      setLeaving(true);
+      if (immediate) {
+        setLeaving(true);
+        return;
+      }
+      holdTimer = window.setTimeout(() => {
+        if (!cancelled) setLeaving(true);
+      }, HOLD_AFTER_BLOOM_MS);
     };
 
     // 1. Preload tất cả ảnh trong Hero, mép nối Hero → Thời gian, Intro (nếu bật),
@@ -110,16 +120,13 @@ export function Loader() {
       triggerExit();
     });
 
-    // 2. Tải 2 atlas hoa ly nở và chạy đúng bộ motion 121 khung hình (nở từ nụ → mãn khai).
+    // 2. Tải 2 atlas hoa ly và nở nốt từ khung hé nửa chừng (0.45 → 1.0).
     const loadLilies = async () => {
       const [wImg, rImg] = await Promise.all([
         whiteAtlas ? loadDecodedImage(whiteAtlas.src) : Promise.resolve(null),
         redAtlas ? loadDecodedImage(redAtlas.src) : Promise.resolve(null),
       ]);
       if (cancelled) return;
-
-      whiteAtlasRef.current = wImg;
-      redAtlasRef.current = rImg;
 
       const wCtx = whiteCanvasRef.current?.getContext("2d");
       const rCtx = redCanvasRef.current?.getContext("2d");
@@ -130,7 +137,7 @@ export function Loader() {
 
       if (!wImg || !rImg || !wCtx || !rCtx) {
         bloomDone = true;
-        triggerExit();
+        triggerExit(true);
         return;
       }
 
@@ -140,30 +147,24 @@ export function Loader() {
         drawBloom(rCtx, rImg, 1);
         setAtlasesReady(true);
         bloomDone = true;
-        window.setTimeout(triggerExit, 350);
+        window.setTimeout(() => triggerExit(true), 350);
         return;
       }
 
-      drawBloom(wCtx, wImg, 0);
-      drawBloom(rCtx, rImg, 0);
+      drawBloom(wCtx, wImg, LILY.bloomFrom);
+      drawBloom(rCtx, rImg, LILY.bloomFrom);
       setAtlasesReady(true);
 
       const t0 = performance.now();
       const tick = (now: number) => {
         if (cancelled) return;
-        const wProgress = Math.max(
-          0,
-          Math.min(1, (now - t0 - LILY.white.delayMs) / LILY.white.durationMs),
-        );
-        const rProgress = Math.max(
-          0,
-          Math.min(1, (now - t0 - LILY.red.delayMs) / LILY.red.durationMs),
-        );
+        const wT = Math.max(0, Math.min(1, (now - t0 - LILY.white.delayMs) / LILY.white.durationMs));
+        const rT = Math.max(0, Math.min(1, (now - t0 - LILY.red.delayMs) / LILY.red.durationMs));
 
-        drawBloom(wCtx, wImg, wProgress);
-        drawBloom(rCtx, rImg, rProgress);
+        drawBloom(wCtx, wImg, LILY.bloomFrom + (1 - LILY.bloomFrom) * wT);
+        drawBloom(rCtx, rImg, LILY.bloomFrom + (1 - LILY.bloomFrom) * rT);
 
-        if (wProgress < 1 || rProgress < 1) {
+        if (wT < 1 || rT < 1) {
           raf = requestAnimationFrame(tick);
         } else {
           bloomDone = true;
@@ -180,17 +181,18 @@ export function Loader() {
       if (cancelled) return;
       preloadDone = true;
       bloomDone = true;
-      triggerExit();
+      triggerExit(true);
     }, MAX_WAIT_MS);
 
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      window.clearTimeout(holdTimer);
       window.clearTimeout(safetyTimer);
     };
   }, [ready, complete, whiteAtlas, redAtlas]);
 
-  // Hoàn tất khi hiệu ứng blur/opacity kết thúc — có fallback cho reduced-motion.
+  // Hoàn tất khi hiệu ứng blur/opacity (1500ms + 160ms delay) kết thúc.
   useEffect(() => {
     if (!leaving) return;
     const node = rootRef.current;
@@ -206,7 +208,7 @@ export function Loader() {
       complete();
       return;
     }
-    const fallback = window.setTimeout(complete, 1050);
+    const fallback = window.setTimeout(complete, 1850);
     return () => window.clearTimeout(fallback);
   }, [leaving, complete]);
 
@@ -215,7 +217,7 @@ export function Loader() {
   return (
     <div
       ref={rootRef}
-      data-tone="dark"
+      data-tone="light"
       data-leaving={leaving ? "true" : "false"}
       role="status"
       aria-live="polite"
@@ -226,12 +228,12 @@ export function Loader() {
           complete();
         }
       }}
-      className="page-loader fixed inset-0 z-[60] flex justify-center bg-wine-deep text-ivory"
+      className="page-loader fixed inset-0 z-[60] flex justify-center bg-cream-deep text-tone-fg"
     >
-      <div className="relative flex h-full w-full max-w-column flex-col items-center justify-center overflow-hidden bg-wine px-gutter shadow-lift">
-        {paperRed ? (
+      <div className="relative flex h-full w-full max-w-column flex-col items-center justify-center overflow-hidden bg-cream px-gutter shadow-lift">
+        {paperCream ? (
           <Image
-            src={paperRed.src}
+            src={paperCream.src}
             alt=""
             fill
             priority
@@ -242,7 +244,7 @@ export function Loader() {
         ) : null}
 
         <div className="page-loader__content relative z-10 flex w-full max-w-[16rem] flex-col items-center gap-stack">
-          {/* Cặp hoa ly nở từ bộ motion lily-bloom */}
+          {/* Cặp hoa ly nở từ trạng thái hé nửa chừng (lily-bloom) */}
           <div aria-hidden className="relative aspect-square w-full">
             <span className="absolute top-[2%] left-[2%] block aspect-square w-[78%]">
               {whitePoster && !atlasesReady ? (
@@ -288,7 +290,7 @@ export function Loader() {
           </div>
 
           <div className="flex flex-col items-center gap-tight text-center">
-            <p className="font-display text-h4 tracking-[0.06em] text-ivory">
+            <p className="font-display text-h4 tracking-[0.06em] text-ink">
               {hero.title} · {hero.date}
             </p>
 
@@ -298,15 +300,15 @@ export function Loader() {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress}
-              className="mt-tight h-[2px] w-40 overflow-hidden rounded-full bg-ivory/20"
+              className="mt-tight h-[2px] w-40 overflow-hidden rounded-full bg-line/20"
             >
               <div
-                className="h-full w-full origin-left bg-gold-soft transition-transform duration-fast ease-glow"
+                className="h-full w-full origin-left bg-crimson transition-transform duration-fast ease-glow"
                 style={{ transform: `scaleX(${Math.max(0.06, progress / 100)})` }}
               />
             </div>
 
-            <p className="text-eyebrow tracking-[0.2em] text-sand uppercase">
+            <p className="text-eyebrow tracking-[0.2em] text-tone-muted uppercase">
               {loader.status} {progress}%
             </p>
           </div>
