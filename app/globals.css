@@ -426,7 +426,7 @@ h4 {
   /* Màn loader preload Hero trước khi vào thiệp: hoa ly nở rồi blur chuyển sang Hero */
   .page-loader {
     opacity: 1;
-    transition: opacity var(--t-duration-slow) var(--t-ease);
+    transition: opacity var(--t-duration-dissolve) cubic-bezier(0.37, 0, 0.2, 1) 160ms;
     will-change: opacity;
   }
 
@@ -440,15 +440,15 @@ h4 {
     filter: blur(0px);
     transform: scale(1);
     transition:
-      opacity var(--t-duration-slow) var(--t-ease),
-      filter var(--t-duration-slow) var(--t-ease),
-      transform var(--t-duration-slow) var(--t-ease);
+      opacity var(--t-duration-dissolve) cubic-bezier(0.37, 0, 0.2, 1),
+      filter var(--t-duration-dissolve) cubic-bezier(0.37, 0, 0.2, 1),
+      transform var(--t-duration-dissolve) cubic-bezier(0.37, 0, 0.2, 1);
     will-change: opacity, filter, transform;
   }
 
   .page-loader[data-leaving="true"] .page-loader__content {
     opacity: 0;
-    filter: blur(22px);
-    transform: scale(1.05);
+    filter: blur(28px);
+    transform: scale(1.04);
   }
 }

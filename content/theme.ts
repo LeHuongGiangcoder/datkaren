@@ -202,6 +202,7 @@ export const motion = {
   durationFast: "200ms",
   durationBase: "420ms",
   durationSlow: "900ms",
+  durationDissolve: "1500ms",
   /** GSAP đọc hai số này trong components/ui/Motion.tsx */
   revealDistance: 28,
   revealStagger: 0.12,
@@ -261,6 +262,7 @@ export function themeCssVars(): string {
   push("duration-fast", motion.durationFast);
   push("duration-base", motion.durationBase);
   push("duration-slow", motion.durationSlow);
+  push("duration-dissolve", motion.durationDissolve);
 
   /* Tông mặc định của trang, trước khi section nào đặt tông của nó. */
   const base = tones.light;
