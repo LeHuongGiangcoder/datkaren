@@ -77,46 +77,82 @@ export function Motion() {
       ExperienceProvider bắn sự kiện này ngay khi mount.
     */
     const onOpen = () => {
-      gsap.fromTo(
-        "[data-hero]",
-        { opacity: 0, y: 24 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1.2,
-          ease: "power3.out",
-          stagger: motion.revealStagger,
-          delay: 0.15,
-          overwrite: "auto",
-        },
-      );
-      /*
-        Hoạ tiết `flyIn` (đôi én ở hero): vừa mở là bay vào ngay, xuất phát
-        hẳn ngoài màn hình rồi bay về chỗ, con sau so le một chút. Hiện rõ ngay từ đầu (không mờ dần tại chỗ) — chỗ
-        xuất phát đã nằm ngoài khung nên không ai thấy nó "bật" ra. Vị trí xuất
-        phát tính theo % kích thước của chính nó.
-      */
-      gsap.utils.toArray<HTMLElement>("[data-fly]").forEach((node, i) => {
+      ctx.add(() => {
         gsap.fromTo(
-          node,
+          "[data-hero]",
+          { opacity: 0, y: 24 },
           {
-            xPercent: Number(node.dataset.flyX ?? 0),
-            yPercent: Number(node.dataset.flyY ?? 0),
             opacity: 1,
-          },
-          {
-            xPercent: 0,
-            yPercent: 0,
-            opacity: 1,
-            duration: 1.8,
-            ease: "power2.out",
-            delay: i * 0.15,
+            y: 0,
+            duration: 1.2,
+            ease: "power3.out",
+            stagger: motion.revealStagger,
+            delay: 0.15,
             overwrite: "auto",
           },
         );
-      });
+        /*
+          Hoạ tiết `flyIn` (đôi én ở hero): vừa mở là bay vào chậm rãi theo đường
+          lượn có cao có thấp rồi giữ nhịp nhấp nhô tự nhiên tại chỗ thay vì đứng
+          cứng. Con sau trễ hơn một nhịp và chu kỳ nhấp nhô lệch nhau để hai con
+          không đồng bộ máy móc.
+        */
+        gsap.utils.toArray<HTMLElement>("[data-fly]").forEach((node, i) => {
+          const startX = Number(node.dataset.flyX ?? 0);
+          const startY = Number(node.dataset.flyY ?? 0);
+          const dir = startX >= 0 ? 1 : -1;
+          const hoverX = (i % 2 === 0 ? -1 : 1) * 4;
+          const hoverY = 7 + i * 2;
+          const hoverRot = (i % 2 === 0 ? 1 : -1) * 2.5;
 
-      ScrollTrigger.refresh();
+          const tl = gsap.timeline({ delay: i * 0.25 });
+          tl.fromTo(
+            node,
+            {
+              xPercent: startX,
+              yPercent: startY,
+              rotation: dir * 6,
+              opacity: 1,
+            },
+            {
+              keyframes: [
+                {
+                  xPercent: startX * 0.56,
+                  yPercent: startY * 0.42 - 34,
+                  rotation: dir * -4,
+                  duration: 1.0,
+                  ease: "sine.inOut",
+                },
+                {
+                  xPercent: startX * 0.18,
+                  yPercent: startY * 0.08 + 24,
+                  rotation: dir * 3,
+                  duration: 1.05,
+                  ease: "sine.inOut",
+                },
+                {
+                  xPercent: -hoverX,
+                  yPercent: hoverY,
+                  rotation: -hoverRot,
+                  duration: 0.8,
+                  ease: "sine.out",
+                },
+              ],
+              overwrite: "auto",
+            },
+          ).to(node, {
+            xPercent: hoverX,
+            yPercent: -hoverY,
+            rotation: hoverRot,
+            duration: 2.5 + i * 0.45,
+            ease: "sine.inOut",
+            repeat: -1,
+            yoyo: true,
+          });
+        });
+
+        ScrollTrigger.refresh();
+      });
     };
 
     window.addEventListener(OPEN_EVENT, onOpen);

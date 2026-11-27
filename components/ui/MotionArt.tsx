@@ -43,7 +43,7 @@ const CELL: Record<MotionKind, { w: number; h: number }> = {
   "lily-red": { w: 256, h: 256 },
 };
 
-const SWALLOW = { cycleMs: 640, frames: 8, columns: 4 };
+const SWALLOW = { cycleMs: 920, frames: 8, columns: 4 };
 const LILY = { frames: 121, columns: 11 };
 /**
  * Hoa không nở từ nụ: bắt đầu ở khung đã hé nửa chừng (`BLOOM_FROM`, khung 54
