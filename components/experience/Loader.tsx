@@ -9,17 +9,17 @@ import { artboard } from "@/content/theme";
 import { background as resolveBackground, sprite } from "@/lib/assets";
 
 /**
- * Bộ motion hoa ly (brand/design-source/lily-bloom): bắt đầu từ khung hé
- * nửa chừng (`BLOOM_FROM = 0.45`, khớp poster `lily-*-half`) để trạng thái mở
- * đầu đã mềm mại, rồi nở nốt tới mãn khai và giữ lại một nhịp trước khi blur.
+ * Bộ motion hoa ly (brand/design-source/lily-bloom): bắt đầu từ 2 nụ hoa
+ * (`BLOOM_FROM = 0`, khớp poster `lily-*-closed`), nở trọn vẹn 121 khung hình
+ * tới mãn khai rồi giữ một nhịp trước khi blur chuyển sang Hero.
  */
 const LILY = {
   cell: 256,
   columns: 11,
   frames: 121,
-  bloomFrom: 0.45,
-  white: { durationMs: 1900, delayMs: 0 },
-  red: { durationMs: 1850, delayMs: 260 },
+  bloomFrom: 0,
+  white: { durationMs: 2850, delayMs: 0 },
+  red: { durationMs: 2650, delayMs: 350 },
 } as const;
 
 /** Dừng nhẹ sau khi hoa nở trọn vẹn để khách ngắm cảnh cuối trước khi blur. */
@@ -46,9 +46,9 @@ export function Loader() {
 
   const paperCream = resolveBackground("paper-cream");
   const whiteAtlas = sprite("lily-white-bloom");
-  const whitePoster = sprite("lily-white-half");
+  const whitePoster = sprite("lily-white-closed");
   const redAtlas = sprite("lily-red-bloom");
-  const redPoster = sprite("lily-red-half");
+  const redPoster = sprite("lily-red-closed");
 
   const complete = useCallback(() => {
     if (doneRef.current) return;
