@@ -293,6 +293,15 @@ export const venue = {
   note: "",
 };
 
+/* ------------------------------------------------------------------ LOADER */
+
+/** Màn chờ tải sẵn Hero trước khi vào thiệp. */
+export const loader = {
+  enabled: true,
+  status: "Đang chuẩn bị thiệp…",
+  label: "Đang tải thiệp cưới",
+};
+
 /* ------------------------------------------------------------------ INTRO */
 
 /** Màn mở cửa — chữ trên nút mở. Chạm bất kỳ đâu trên cửa cũng mở. */

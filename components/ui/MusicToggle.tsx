@@ -8,9 +8,9 @@ import { music } from "@/content/client";
  * file nhạc phát được; kê trên vạch home của iPhone bằng safe-area.
  */
 export function MusicToggle() {
-  const { opened, hasAudio, musicOn, toggleMusic } = useExperience();
+  const { ready, opened, hasAudio, musicOn, toggleMusic } = useExperience();
 
-  if (!opened || !hasAudio) return null;
+  if (!ready || !opened || !hasAudio) return null;
 
   return (
     <button

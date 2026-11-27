@@ -60,9 +60,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Token của content/theme.ts, in ra dưới dạng CSS variable */}
         <style>{themeCssVars()}</style>
-        {/* JS tắt thì không ai làm chúng hiện — trả lại opacity ngay */}
+        {/* JS tắt thì không ai làm chúng hiện — trả lại opacity và ẩn màn loader */}
         <noscript>
-          <style>{`[data-reveal],[data-fly]{opacity:1 !important}`}</style>
+          <style>{`[data-reveal],[data-fly]{opacity:1 !important}.page-loader{display:none !important}`}</style>
         </noscript>
       </head>
       <body>{children}</body>

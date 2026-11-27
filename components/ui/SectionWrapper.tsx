@@ -104,7 +104,7 @@ export function SectionWrapper({
       data-tone={spec.tone}
       aria-labelledby={labelledBy}
       className={[
-        "relative isolate overflow-x-clip text-tone-fg",
+        "relative isolate text-tone-fg",
         edge ? "" : "bg-tone-bg",
         artboard
           ? fillViewport
@@ -130,6 +130,8 @@ export function SectionWrapper({
               alt=""
               fill
               priority={priority}
+              loading={priority ? undefined : edge ? "eager" : undefined}
+              fetchPriority={priority ? "high" : undefined}
               sizes={artboard ? `(max-width: ${artboardColumn}) 100vw, ${artboardColumn}` : "100vw"}
               className="object-cover"
             />

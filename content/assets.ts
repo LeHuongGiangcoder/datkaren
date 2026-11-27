@@ -13,8 +13,8 @@ export const assets = {
   /** Ảnh nền full-bleed của một section */
   backgrounds: {
     "door": { src: "/brand/backgrounds/door.webp", width: 941, height: 1672 },
-    "paper-cream": { src: "/brand/backgrounds/paper-cream.webp" },
-    "paper-red": { src: "/brand/backgrounds/paper-red.webp" },
+    "paper-cream": { src: "/brand/backgrounds/paper-cream.webp", width: 901, height: 1600 },
+    "paper-red": { src: "/brand/backgrounds/paper-red.webp", width: 900, height: 1600 },
   },
 
   /** Hoạ tiết rời (hoa, ruy băng, con dấu) — nền trong suốt */

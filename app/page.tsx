@@ -1,5 +1,6 @@
 import { ExperienceProvider } from "@/components/experience/ExperienceProvider";
 import { GuestProvider } from "@/components/experience/GuestProvider";
+import { Loader } from "@/components/experience/Loader";
 import { Agenda } from "@/components/sections/Agenda";
 import { Dresscode } from "@/components/sections/Dresscode";
 import { Gallery } from "@/components/sections/Gallery";
@@ -12,7 +13,7 @@ import { Venue } from "@/components/sections/Venue";
 import { WeddingInfo } from "@/components/sections/WeddingInfo";
 import { Motion } from "@/components/ui/Motion";
 import { MusicToggle } from "@/components/ui/MusicToggle";
-import { sections, type SectionId } from "@/content/client";
+import { loader, sections, type SectionId } from "@/content/client";
 
 /**
  * Mỗi section một entry. Thêm section mới thì khai tên trong `SectionId`
@@ -41,9 +42,11 @@ export default function Page() {
 
   return (
     <GuestProvider>
-      <ExperienceProvider gated={gated}>
+      <ExperienceProvider gated={gated} preload={loader.enabled}>
         {/* Toàn bộ chuyển động của trang nằm ở đây, section không tự gọi GSAP */}
         <Motion />
+
+        <Loader />
 
         {overlays.map((id) => {
           const Section = SECTIONS[id];

@@ -15,11 +15,14 @@ import { OPEN_EVENT } from "@/components/ui/Motion";
 import { music } from "@/content/client";
 
 type ExperienceValue = {
+  /** Màn loader đã tải xong Hero và nhường chỗ chưa. */
+  ready: boolean;
   /** Thiệp đã mở chưa — màn Intro ẩn đi và trang mở khoá cuộn khi true. */
   opened: boolean;
   /** Có file nhạc và phát được không. False thì nút nhạc tự ẩn. */
   hasAudio: boolean;
   musicOn: boolean;
+  finishPreload: () => void;
   open: () => void;
   /**
    * Bật nhạc mà chưa mở thiệp. Dành cho màn mở thiệp có hoạt cảnh: nhạc phải
@@ -39,22 +42,25 @@ export function useExperience() {
 }
 
 /**
- * Giữ ba thứ đi liền nhau: cổng mở thiệp, nhạc nền, và khoá cuộn.
+ * Giữ bốn thứ đi liền nhau: màn preload, cổng mở thiệp, nhạc nền, và khoá cuộn.
  *
  * Nhạc BẮT BUỘC phải được gọi play() ngay trong cú chạm mở thiệp — trình
  * duyệt trên điện thoại chặn mọi lần phát nhạc không sinh từ thao tác của
  * người dùng. Vì vậy `open()` vừa mở thiệp vừa bật nhạc, chứ không tách ra.
  *
- * `gated` = false (không có section "intro") thì trang mở sẵn, chỉ còn nút
- * nhạc và khách phải tự bấm để bật.
+ * `gated` = false (không có section "intro") thì trang mở sẵn sau khi preload
+ * xong, chỉ còn nút nhạc và khách phải tự bấm để bật.
  */
 export function ExperienceProvider({
   gated,
+  preload = false,
   children,
 }: {
   gated: boolean;
+  preload?: boolean;
   children: ReactNode;
 }) {
+  const [ready, setReady] = useState(!preload);
   const [opened, setOpened] = useState(!gated);
   const [musicOn, setMusicOn] = useState(false);
   const [hasAudio, setHasAudio] = useState(false);
@@ -62,18 +68,18 @@ export function ExperienceProvider({
 
   const enabled = music.enabled && music.src !== "";
 
-  // Khoá cuộn khi thiệp chưa mở.
+  // Khoá cuộn khi chưa preload xong hoặc thiệp chưa mở.
   useEffect(() => {
-    document.body.dataset.locked = opened ? "false" : "true";
+    document.body.dataset.locked = ready && opened ? "false" : "true";
     return () => {
       document.body.dataset.locked = "false";
     };
-  }, [opened]);
+  }, [ready, opened]);
 
-  // Trang không có cổng mở thiệp: hero vẫn phải hiện, nên bắn sự kiện ngay.
+  // Trang không có cổng mở thiệp: đợi preload xong rồi mới chạy hiệu ứng mở hero.
   useEffect(() => {
-    if (!gated) window.dispatchEvent(new Event(OPEN_EVENT));
-  }, [gated]);
+    if (!gated && ready) window.dispatchEvent(new Event(OPEN_EVENT));
+  }, [gated, ready]);
 
   // Luôn bắt đầu từ đầu trang, thay vì để trình duyệt nhớ vị trí cuộn cũ.
   useEffect(() => {
@@ -94,6 +100,10 @@ export function ExperienceProvider({
       audioRef.current = audio;
     }
     return audioRef.current;
+  }, []);
+
+  const finishPreload = useCallback(() => {
+    setReady(true);
   }, []);
 
   const startMusic = useCallback(() => {
@@ -126,11 +136,11 @@ export function ExperienceProvider({
 
   /*
     Không có màn mở thiệp: tạo sẵn thẻ audio để nút nhạc hiện ra, và nếu
-    `music.startOnFirstTouch` thì bật nhạc ở cú chạm / phím đầu tiên — đó vẫn
-    là một thao tác của người dùng nên trình duyệt cho phát.
+    `music.startOnFirstTouch` thì bật nhạc ở cú chạm / phím đầu tiên sau khi
+    màn loader đã đóng — đó vẫn là một thao tác của người dùng.
   */
   useEffect(() => {
-    if (gated || !enabled) return;
+    if (gated || !ready || !enabled) return;
     const audio = getAudio();
     if (!music.startOnFirstTouch) return;
 
@@ -148,7 +158,7 @@ export function ExperienceProvider({
     };
     events.forEach((name) => window.addEventListener(name, start, { passive: true }));
     return () => events.forEach((name) => window.removeEventListener(name, start));
-  }, [gated, enabled, getAudio]);
+  }, [gated, ready, enabled, getAudio]);
 
   const toggleMusic = useCallback(() => {
     if (!enabled) return;
@@ -170,8 +180,17 @@ export function ExperienceProvider({
   useEffect(() => () => audioRef.current?.pause(), []);
 
   const value = useMemo(
-    () => ({ opened, hasAudio: enabled && hasAudio, musicOn, open, startMusic, toggleMusic }),
-    [opened, enabled, hasAudio, musicOn, open, startMusic, toggleMusic],
+    () => ({
+      ready,
+      opened,
+      hasAudio: enabled && hasAudio,
+      musicOn,
+      finishPreload,
+      open,
+      startMusic,
+      toggleMusic,
+    }),
+    [ready, opened, enabled, hasAudio, musicOn, finishPreload, open, startMusic, toggleMusic],
   );
 
   return <ExperienceContext.Provider value={value}>{children}</ExperienceContext.Provider>;
