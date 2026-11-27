@@ -135,7 +135,14 @@ async function collect(group) {
     await mkdir(path.join(OUT, group), { recursive: true });
     await copyFile(from, path.join(OUT, group, file));
 
-    items.push({ name, src: `/brand/${group}/${file}`, size, bytes: buf.length });
+    // Mặt nạ SVG nhúng thẳng vào trang (data URI): mask-image chờ tải qua mạng
+    // thì trình duyệt ẩn luôn cả lớp nền, nên viền giấy hiện rất trễ trên 4G.
+    const inline =
+      group === "masks" && path.extname(file).toLowerCase() === ".svg"
+        ? `data:image/svg+xml,${encodeURIComponent(buf.toString("utf8").trim())}`
+        : null;
+
+    items.push({ name, src: `/brand/${group}/${file}`, size, bytes: buf.length, inline });
   }
 
   return items;
@@ -147,7 +154,9 @@ function render(groups) {
     if (items.length === 0) return `  /** ${note} */\n  ${group}: {},`;
     const rows = items
       .map((item) => {
-        const dims = item.size ? `, width: ${item.size.width}, height: ${item.size.height}` : "";
+        const dims =
+          (item.size ? `, width: ${item.size.width}, height: ${item.size.height}` : "") +
+          (item.inline ? `, inline: ${JSON.stringify(item.inline)}` : "");
         return `    "${item.name}": { src: "${item.src}"${dims} },`;
       })
       .join("\n");

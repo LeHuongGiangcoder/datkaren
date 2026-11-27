@@ -140,10 +140,10 @@ export const design: Record<SectionId, SectionDesign> = {
       { name: "hanging-greens", at: "-left-[4.98%] top-[24.63%] w-[36.52%]", rotate: 5.1, sway: true },
       { name: "orchid-spray", at: "left-[15.1%] -top-[0.07%] w-[34.18%]", rotate: -30.4 },
       { name: "peony", at: "left-[12.44%] top-[14.54%] w-[22.69%]", rotate: 124.2 },
-      { name: "lily-white", at: "left-[1.72%] top-[18.5%] w-[29.65%]", motion: "lily-white" },
+      { name: "lily-white", at: "left-[1.72%] top-[18.5%] w-[29.65%]" },
       { name: "frame-oval", at: "left-[8.79%] top-[10.48%] w-[82.42%]" },
       { name: "names-script", at: "left-[22.41%] top-[34.25%] w-[56.53%]" },
-      { name: "lily-red", at: "left-[6.19%] top-[26.33%] w-[17.26%]", motion: "lily-red" },
+      { name: "lily-red", at: "left-[6.19%] top-[26.33%] w-[17.26%]" },
       { name: "carnation", at: "left-[19.46%] top-[19.24%] w-[9.92%]", rotate: -135.0 },
       { name: "peony", at: "left-[69.7%] top-[63.34%] w-[9.66%]", rotate: 124.2 },
       /* Đôi én: cửa mở thì bay vào từ ngoài khung rồi đập cánh tại chỗ */

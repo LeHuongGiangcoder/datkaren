@@ -1,6 +1,12 @@
 import { assets } from "@/content/assets";
 
-export type Asset = { src: string; width?: number; height?: number };
+export type Asset = {
+  src: string;
+  width?: number;
+  height?: number;
+  /** Bản nhúng sẵn (data URI) — có ở mặt nạ, dùng thay `src` để khỏi chờ mạng. */
+  inline?: string;
+};
 
 /*
   content/assets.ts là file tự sinh, và khi brand/ còn trống thì các nhóm là

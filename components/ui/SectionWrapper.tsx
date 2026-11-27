@@ -85,8 +85,8 @@ export function SectionWrapper({
     ? {
         top: `${spec.edge!.top}%`,
         bottom: `${spec.edge!.bottom ?? 0}%`,
-        maskImage: `url(${edge.src})`,
-        WebkitMaskImage: `url(${edge.src})`,
+        maskImage: `url("${edge.inline ?? edge.src}")`,
+        WebkitMaskImage: `url("${edge.inline ?? edge.src}")`,
         maskSize: "100% 100%",
         WebkitMaskSize: "100% 100%",
         maskRepeat: "no-repeat",
