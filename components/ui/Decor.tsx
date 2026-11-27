@@ -59,7 +59,7 @@ export function Decor({
       data-fly-x={flyIn?.x}
       data-fly-y={flyIn?.y}
       className={[
-        "pointer-events-none absolute -z-10 select-none",
+        "pointer-events-none absolute z-[1] select-none",
         hideOnMobile ? "hidden md:block" : "",
         at,
       ]

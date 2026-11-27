@@ -55,10 +55,14 @@ export default function Page() {
 
         {/* Một cột thiệp: tràn màn hình trên điện thoại, đứng giữa trên máy lớn */}
         <main className="mx-auto w-full max-w-column overflow-x-clip shadow-lift">
-          {/* Thứ tự render đúng theo mảng `sections` trong content/client.ts */}
-          {flow.map((id) => {
+          {/* Thứ tự render đúng theo mảng `sections` trong content/client.ts; tăng dần z-index để mép giấy xé & hoa vắt mép luôn đè section phía trên */}
+          {flow.map((id, index) => {
             const Section = SECTIONS[id];
-            return <Section key={id} />;
+            return (
+              <div key={id} className="relative isolate" style={{ zIndex: index + 1 }}>
+                <Section />
+              </div>
+            );
           })}
         </main>
 

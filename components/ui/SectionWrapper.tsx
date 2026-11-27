@@ -121,7 +121,7 @@ export function SectionWrapper({
       {background || edge ? (
         <div
           aria-hidden
-          className={`pointer-events-none absolute inset-x-0 -z-20 ${edge ? "bg-tone-bg" : "inset-y-0"}`}
+          className={`pointer-events-none absolute inset-x-0 z-0 ${edge ? "bg-tone-bg" : "inset-y-0"}`}
           style={edgeStyle}
         >
           {background ? (
@@ -146,7 +146,7 @@ export function SectionWrapper({
       {texture ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-20 bg-repeat"
+          className="pointer-events-none absolute inset-0 z-0 bg-repeat"
           style={{
             backgroundImage: `url(${texture.src})`,
             // Ô lặp cố định theo px: vân giấy phải giữ nguyên kích thước hạt
@@ -177,16 +177,15 @@ export function SectionWrapper({
       ) : null}
 
       {artboard ? (
-        /* Tấm thiệp: hoạ tiết và nội dung đặt theo % của khung này. Không đặt
-           z-index để hoạ tiết (-z-10) vẫn xếp lớp chung với nền của section. */
+        /* Tấm thiệp: hoạ tiết (z-[1]) và nội dung (z-[2]) đặt theo % của khung này. */
         <div className="artboard relative w-full">
           {decor}
-          {children}
+          <div className="relative z-[2] h-full w-full">{children}</div>
         </div>
       ) : container ? (
-        <div className={container}>{children}</div>
+        <div className={`relative z-[2] ${container}`}>{children}</div>
       ) : (
-        children
+        <div className="relative z-[2]">{children}</div>
       )}
     </section>
   );
