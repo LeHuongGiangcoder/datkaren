@@ -10,33 +10,34 @@ import { background as resolveBackground, sprite } from "@/lib/assets";
 
 /**
  * Bộ motion hoa ly (brand/design-source/lily-bloom): bắt đầu từ 2 nụ hoa
- * (`BLOOM_FROM = 0`, khớp poster `lily-*-closed`), nở trọn vẹn 121 khung hình
- * tới mãn khai rồi giữ một nhịp trước khi blur chuyển sang Hero.
+ * (`bloomFrom = 0`, khớp poster `lily-*-closed`), nở chầm chậm qua 121 khung
+ * hình tới mãn khai rồi giữ một nhịp trước khi blur chuyển sang Hero.
  */
 const LILY = {
   cell: 256,
   columns: 11,
   frames: 121,
   bloomFrom: 0,
-  white: { durationMs: 2850, delayMs: 0 },
-  red: { durationMs: 2650, delayMs: 350 },
+  white: { durationMs: 4200, delayMs: 0 },
+  red: { durationMs: 3900, delayMs: 450 },
 } as const;
 
 /** Dừng nhẹ sau khi hoa nở trọn vẹn để khách ngắm cảnh cuối trước khi blur. */
-const HOLD_AFTER_BLOOM_MS = 450;
+const HOLD_AFTER_BLOOM_MS = 500;
 /** Thời gian tối đa chờ preload (ms) để mạng chậm/lỗi không kẹt khách ngoài loader. */
-const MAX_WAIT_MS = 9500;
+const MAX_WAIT_MS = 12000;
 
 /**
  * Màn loader mở đầu (nền giấy kem sáng `paper-cream`): dùng bộ motion hoa ly
  * nở 121 khung hình (`lily-white-bloom` + `lily-red-bloom`), không mượn frame
- * của Hero. Khi preload xong Hero/mép nối Thời gian và hoa đã nở hết, chờ một
- * nhịp ngắn rồi mờ dần bằng hiệu ứng blur chậm sang Hero.
+ * của Hero. Hoa trắng nở ngay khi atlas trắng sẵn sàng (không đợi atlas đỏ),
+ * hoa đỏ nối nhịp theo sau để mở đầu nhanh hơn và chuyển động thư thả.
  */
 export function Loader() {
   const { ready, finishPreload } = useExperience();
   const [progress, setProgress] = useState(0);
-  const [atlasesReady, setAtlasesReady] = useState(false);
+  const [whiteReady, setWhiteReady] = useState(false);
+  const [redReady, setRedReady] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -120,62 +121,114 @@ export function Loader() {
       triggerExit();
     });
 
-    // 2. Tải 2 atlas hoa ly và nở nốt từ khung hé nửa chừng (0.45 → 1.0).
-    const loadLilies = async () => {
-      const [wImg, rImg] = await Promise.all([
-        whiteAtlas ? loadDecodedImage(whiteAtlas.src) : Promise.resolve(null),
-        redAtlas ? loadDecodedImage(redAtlas.src) : Promise.resolve(null),
-      ]);
-      if (cancelled) return;
+    // 2. Nở từng bông ngay khi atlas của nó sẵn sàng (ly trắng không bị chặn bởi ly đỏ).
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let wImg: HTMLImageElement | null = null;
+    let rImg: HTMLImageElement | null = null;
+    let wFailed = !whiteAtlas;
+    let rFailed = !redAtlas;
+    let wStart = 0;
+    let rStart = 0;
+    let wDone = false;
+    let rDone = false;
 
-      const wCtx = whiteCanvasRef.current?.getContext("2d");
-      const rCtx = redCanvasRef.current?.getContext("2d");
-      if (wCtx && rCtx) {
-        wCtx.imageSmoothingQuality = "high";
-        rCtx.imageSmoothingQuality = "high";
-      }
+    const wCtx = whiteCanvasRef.current?.getContext("2d") ?? null;
+    const rCtx = redCanvasRef.current?.getContext("2d") ?? null;
+    if (wCtx) wCtx.imageSmoothingQuality = "high";
+    if (rCtx) rCtx.imageSmoothingQuality = "high";
 
-      if (!wImg || !rImg || !wCtx || !rCtx) {
+    const checkBloomComplete = () => {
+      const whiteFinished = wDone || wFailed || !wCtx;
+      const redFinished = rDone || rFailed || !rCtx;
+      if (whiteFinished && redFinished) {
         bloomDone = true;
-        triggerExit(true);
-        return;
+        triggerExit(reduce);
       }
-
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce) {
-        drawBloom(wCtx, wImg, 1);
-        drawBloom(rCtx, rImg, 1);
-        setAtlasesReady(true);
-        bloomDone = true;
-        window.setTimeout(() => triggerExit(true), 350);
-        return;
-      }
-
-      drawBloom(wCtx, wImg, LILY.bloomFrom);
-      drawBloom(rCtx, rImg, LILY.bloomFrom);
-      setAtlasesReady(true);
-
-      const t0 = performance.now();
-      const tick = (now: number) => {
-        if (cancelled) return;
-        const wT = Math.max(0, Math.min(1, (now - t0 - LILY.white.delayMs) / LILY.white.durationMs));
-        const rT = Math.max(0, Math.min(1, (now - t0 - LILY.red.delayMs) / LILY.red.durationMs));
-
-        drawBloom(wCtx, wImg, LILY.bloomFrom + (1 - LILY.bloomFrom) * wT);
-        drawBloom(rCtx, rImg, LILY.bloomFrom + (1 - LILY.bloomFrom) * rT);
-
-        if (wT < 1 || rT < 1) {
-          raf = requestAnimationFrame(tick);
-        } else {
-          bloomDone = true;
-          triggerExit();
-        }
-      };
-
-      raf = requestAnimationFrame(tick);
     };
 
-    loadLilies();
+    const tick = (now: number) => {
+      if (cancelled) return;
+      let active = false;
+
+      if (wImg && wCtx && !wDone) {
+        const wT = Math.max(0, Math.min(1, (now - wStart) / LILY.white.durationMs));
+        drawBloom(wCtx, wImg, LILY.bloomFrom + (1 - LILY.bloomFrom) * wT);
+        if (wT < 1) active = true;
+        else wDone = true;
+      }
+
+      if (rImg && rCtx && !rDone) {
+        const rT = Math.max(0, Math.min(1, (now - rStart) / LILY.red.durationMs));
+        drawBloom(rCtx, rImg, LILY.bloomFrom + (1 - LILY.bloomFrom) * rT);
+        if (rT < 1) active = true;
+        else rDone = true;
+      }
+
+      if (active) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = 0;
+        checkBloomComplete();
+      }
+    };
+
+    const ensureLoop = () => {
+      if (!raf && !cancelled) raf = requestAnimationFrame(tick);
+    };
+
+    if (whiteAtlas && wCtx) {
+      loadDecodedImage(whiteAtlas.src, "high").then((img) => {
+        if (cancelled) return;
+        if (!img) {
+          wFailed = true;
+          checkBloomComplete();
+          return;
+        }
+        wImg = img;
+        if (reduce) {
+          drawBloom(wCtx, img, 1);
+          setWhiteReady(true);
+          wDone = true;
+          checkBloomComplete();
+          return;
+        }
+        drawBloom(wCtx, img, LILY.bloomFrom);
+        setWhiteReady(true);
+        wStart = performance.now() + LILY.white.delayMs;
+        ensureLoop();
+      });
+    } else {
+      wFailed = true;
+    }
+
+    if (redAtlas && rCtx) {
+      loadDecodedImage(redAtlas.src).then((img) => {
+        if (cancelled) return;
+        if (!img) {
+          rFailed = true;
+          checkBloomComplete();
+          return;
+        }
+        rImg = img;
+        if (reduce) {
+          drawBloom(rCtx, img, 1);
+          setRedReady(true);
+          rDone = true;
+          checkBloomComplete();
+          return;
+        }
+        drawBloom(rCtx, img, LILY.bloomFrom);
+        setRedReady(true);
+        const now = performance.now();
+        // Giữ tối thiểu độ trễ 450ms sau khi hoa trắng bắt đầu, hoặc chạy ngay nếu atlas tải muộn hơn
+        rStart = wStart ? Math.max(now, wStart + LILY.red.delayMs) : now + LILY.red.delayMs;
+        ensureLoop();
+      });
+    } else {
+      rFailed = true;
+    }
+
+    checkBloomComplete();
 
     const safetyTimer = window.setTimeout(() => {
       if (cancelled) return;
@@ -237,17 +290,16 @@ export function Loader() {
             alt=""
             fill
             priority
-            fetchPriority="high"
             sizes={`(max-width: ${artboard.column}) 100vw, ${artboard.column}`}
             className="pointer-events-none object-cover"
           />
         ) : null}
 
         <div className="page-loader__content relative z-10 flex w-full max-w-[16rem] flex-col items-center gap-stack">
-          {/* Cặp hoa ly nở từ trạng thái hé nửa chừng (lily-bloom) */}
+          {/* Cặp hoa ly nở từ 2 nụ (lily-bloom) */}
           <div aria-hidden className="relative aspect-square w-full">
             <span className="absolute top-[2%] left-[2%] block aspect-square w-[78%]">
-              {whitePoster && !atlasesReady ? (
+              {whitePoster && !whiteReady ? (
                 <Image
                   src={whitePoster.src}
                   alt=""
@@ -263,12 +315,12 @@ export function Loader() {
                 width={LILY.cell}
                 height={LILY.cell}
                 className="absolute inset-0 h-full w-full object-contain"
-                style={{ opacity: atlasesReady ? 1 : 0 }}
+                style={{ opacity: whiteReady ? 1 : 0 }}
               />
             </span>
 
             <span className="absolute right-[2%] bottom-[4%] block aspect-square w-[64%]">
-              {redPoster && !atlasesReady ? (
+              {redPoster && !redReady ? (
                 <Image
                   src={redPoster.src}
                   alt=""
@@ -284,7 +336,7 @@ export function Loader() {
                 width={LILY.cell}
                 height={LILY.cell}
                 className="absolute inset-0 h-full w-full object-contain"
-                style={{ opacity: atlasesReady ? 1 : 0 }}
+                style={{ opacity: redReady ? 1 : 0 }}
               />
             </span>
           </div>
@@ -388,10 +440,14 @@ function waitForImageElement(img: HTMLImageElement): Promise<void> {
   });
 }
 
-function loadDecodedImage(src: string): Promise<HTMLImageElement | null> {
+function loadDecodedImage(
+  src: string,
+  priority?: "high" | "low",
+): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new window.Image();
     img.decoding = "async";
+    if (priority) img.fetchPriority = priority;
     img.onload = () => {
       if (typeof img.decode === "function") {
         img.decode().catch(() => undefined).finally(() => resolve(img));

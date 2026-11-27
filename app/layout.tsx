@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
 import localFont from "next/font/local";
 
-import { meta } from "@/content/client";
+import { loader, meta } from "@/content/client";
 import { palette, themeCssVars } from "@/content/theme";
+import { sprite } from "@/lib/assets";
 import "./globals.css";
 
 /*
@@ -52,6 +53,9 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const whiteLily = loader.enabled ? sprite("lily-white-bloom") : null;
+  const redLily = loader.enabled ? sprite("lily-red-bloom") : null;
+
   return (
     <html
       lang={meta.lang}
@@ -60,6 +64,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Token của content/theme.ts, in ra dưới dạng CSS variable */}
         <style>{themeCssVars()}</style>
+        {whiteLily ? (
+          <link rel="preload" as="image" href={whiteLily.src} fetchPriority="high" />
+        ) : null}
+        {redLily ? <link rel="preload" as="image" href={redLily.src} /> : null}
         {/* JS tắt thì không ai làm chúng hiện — trả lại opacity và ẩn màn loader */}
         <noscript>
           <style>{`[data-reveal],[data-fly]{opacity:1 !important}.page-loader{display:none !important}`}</style>
