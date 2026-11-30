@@ -203,8 +203,9 @@ export const motion = {
   durationBase: "420ms",
   durationSlow: "900ms",
   durationDissolve: "1500ms",
-  /** GSAP đọc hai số này trong components/ui/Motion.tsx */
-  revealDistance: 28,
+  /** GSAP đọc ba số này trong components/ui/Motion.tsx */
+  revealBlur: 8,
+  revealDuration: 1.4,
   revealStagger: 0.12,
 } as const;
 

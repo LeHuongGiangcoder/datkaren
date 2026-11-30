@@ -12,11 +12,30 @@ gsap.registerPlugin(ScrollTrigger);
 export const OPEN_EVENT = "glow:open";
 
 /**
+ * Khối phủ kín artboard (`absolute inset-0`) thì hiện từng dòng bên trong, lần
+ * lượt; khối khác và form thì hiện nguyên khối.
+ */
+function revealParts(node: HTMLElement): HTMLElement[] {
+  if (node.tagName === "FORM" || !node.classList.contains("inset-0")) return [node];
+  const parts = Array.from(node.children) as HTMLElement[];
+  return parts.length ? parts : [node];
+}
+
+/**
+ * Chỉ làm nhoè dòng chữ tự định vị. `filter` biến phần tử thành khung chứa của
+ * con `absolute` bên trong, nên đặt lên thẻ bọc tĩnh là con lệch chỗ.
+ */
+function canBlur(part: HTMLElement) {
+  return part.tagName !== "FORM" && window.getComputedStyle(part).position === "absolute";
+}
+
+/**
  * Toàn bộ chuyển động của trang, gom vào một chỗ:
  *
  *   [data-reveal]        hiện dần khi cuộn tới (một batch cho cả trang)
  *   [data-parallax="N"]  trôi chậm hơn trang N% khi cuộn
- *   [data-hero]          hiện khi thiệp được mở, không chờ cuộn
+ *   [data-hero]          hiện khi thiệp được mở, không chờ cuộn; từng dòng theo
+ *                        [data-hero-part] (chữ tụ lại, vạch kẻ ra, dòng gợi ý)
  *   [data-fly="open"]    bay vào khi thiệp được mở (Decor `flyIn`)
  *   [data-fly="scroll"]  bay vào khi cuộn tới (Decor `flyIn` với `on: "scroll"`)
  *
@@ -42,18 +61,23 @@ export function Motion() {
         onEnter: (batch) => {
           for (const node of batch as HTMLElement[]) {
             const delay = Number(node.dataset.revealDelay ?? 0) / 1000;
-            gsap.fromTo(
-              node,
-              { opacity: 0, y: motion.revealDistance },
-              {
-                opacity: 1,
-                y: 0,
-                duration: 1,
-                ease: "power3.out",
-                delay,
-                overwrite: "auto",
-              },
-            );
+            const parts = revealParts(node);
+            if (parts[0] !== node) gsap.set(node, { opacity: 1 });
+            parts.forEach((part, i) => {
+              const blur = canBlur(part);
+              gsap.fromTo(
+                part,
+                { opacity: 0, ...(blur && { filter: `blur(${motion.revealBlur}px)` }) },
+                {
+                  opacity: 1,
+                  ...(blur && { filter: "blur(0px)", clearProps: "filter" }),
+                  duration: motion.revealDuration,
+                  ease: "sine.out",
+                  delay: delay + i * motion.revealStagger,
+                  overwrite: "auto",
+                },
+              );
+            });
           }
         },
       });
@@ -128,24 +152,45 @@ export function Motion() {
     */
     const onOpen = () => {
       ctx.add(() => {
+        /*
+          Chữ ở hero tụ lại từ nhoè và giãn chữ, hai vạch kẻ ra từ phía chữ —
+          không trượt lên. Kéo dài gần bằng đường bay của đôi én để hai thứ diễn
+          ra cùng lúc.
+        */
+        const heroPart = (name: string) =>
+          gsap.utils.toArray<HTMLElement>(`[data-hero-part="${name}"]`);
+        gsap.set("[data-hero]", { opacity: 1 });
         gsap.fromTo(
-          "[data-hero]",
-          { opacity: 0, y: 24 },
+          heroPart("line"),
+          { opacity: 0, letterSpacing: "0.3em", filter: `blur(${motion.revealBlur}px)` },
           {
             opacity: 1,
-            y: 0,
-            duration: 1.2,
-            ease: "power3.out",
-            stagger: motion.revealStagger,
-            delay: 0.15,
+            letterSpacing: "0em",
+            filter: "blur(0px)",
+            duration: 2.2,
+            ease: "power2.out",
+            stagger: 0.45,
+            delay: 0.2,
             overwrite: "auto",
+            clearProps: "filter,letterSpacing",
           },
         );
+        gsap.fromTo(
+          heroPart("rule"),
+          { scaleX: 0 },
+          { scaleX: 1, duration: 1.2, ease: "power2.inOut", delay: 1.1, overwrite: "auto" },
+        );
+        gsap.fromTo(
+          heroPart("hint"),
+          { opacity: 0 },
+          { opacity: 1, duration: 1.4, ease: "sine.out", delay: 1.8, overwrite: "auto" },
+        );
+
         /*
-          Hoạ tiết `flyIn` (đôi én ở hero): vừa mở là bay vào chậm rãi theo đường
-          lượn có cao có thấp rồi giữ nhịp nhấp nhô tự nhiên tại chỗ thay vì đứng
-          cứng. Con sau trễ hơn một nhịp và chu kỳ nhấp nhô lệch nhau để hai con
-          không đồng bộ máy móc.
+          Hoạ tiết `flyIn` (đôi én ở hero): bay vào cùng lúc chữ hiện, theo một
+          đường cong liền — ngang hãm dần, dọc lượn xuống rồi lên — rồi giữ nhịp
+          nhấp nhô tại chỗ. Chu kỳ nhấp nhô lệch nhau để hai con không đồng bộ
+          máy móc.
         */
         gsap.utils.toArray<HTMLElement>('[data-fly="open"]').forEach((node, i) => {
           const startX = Number(node.dataset.flyX ?? 0);
@@ -155,50 +200,48 @@ export function Motion() {
           const hoverY = 7 + i * 2;
           const hoverRot = (i % 2 === 0 ? 1 : -1) * 2.5;
 
-          const tl = gsap.timeline({ delay: i * 0.25 });
-          tl.fromTo(
-            node,
-            {
-              xPercent: startX,
-              yPercent: startY,
-              rotation: dir * 6,
-              opacity: 1,
-            },
-            {
-              keyframes: [
-                {
-                  xPercent: startX * 0.56,
-                  yPercent: startY * 0.42 - 34,
-                  rotation: dir * -4,
-                  duration: 1.0,
-                  ease: "sine.inOut",
-                },
-                {
-                  xPercent: startX * 0.18,
-                  yPercent: startY * 0.08 + 24,
-                  rotation: dir * 3,
-                  duration: 1.05,
-                  ease: "sine.inOut",
-                },
-                {
-                  xPercent: -hoverX,
-                  yPercent: hoverY,
-                  rotation: -hoverRot,
-                  duration: 0.8,
-                  ease: "sine.out",
-                },
-              ],
-              overwrite: "auto",
-            },
-          ).to(node, {
-            xPercent: hoverX,
-            yPercent: -hoverY,
-            rotation: hoverRot,
-            duration: 2.5 + i * 0.45,
-            ease: "sine.inOut",
-            repeat: -1,
-            yoyo: true,
-          });
+          gsap
+            .timeline({ delay: i * 0.2, defaults: { overwrite: false } })
+            .set(node, { opacity: 1 })
+            .fromTo(
+              node,
+              { xPercent: startX },
+              { xPercent: -hoverX, duration: 2.8, ease: "power2.out" },
+              0,
+            )
+            .fromTo(
+              node,
+              { yPercent: startY },
+              {
+                keyframes: [
+                  { yPercent: startY * 0.15 - 22, duration: 1.1, ease: "sine.out" },
+                  { yPercent: 20, duration: 1.0, ease: "sine.inOut" },
+                  { yPercent: hoverY, duration: 0.8, ease: "sine.inOut" },
+                ],
+              },
+              0,
+            )
+            .fromTo(
+              node,
+              { rotation: dir * 6 },
+              {
+                keyframes: [
+                  { rotation: dir * -4, duration: 1.1, ease: "sine.inOut" },
+                  { rotation: dir * 3, duration: 1.0, ease: "sine.inOut" },
+                  { rotation: -hoverRot, duration: 0.8, ease: "sine.inOut" },
+                ],
+              },
+              0,
+            )
+            .to(node, {
+              xPercent: hoverX,
+              yPercent: -hoverY,
+              rotation: hoverRot,
+              duration: 2.5 + i * 0.45,
+              ease: "sine.inOut",
+              repeat: -1,
+              yoyo: true,
+            });
         });
 
         ScrollTrigger.refresh();

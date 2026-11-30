@@ -149,14 +149,14 @@ export const design: Record<SectionId, SectionDesign> = {
       { name: "lily-red", at: "left-[6.19%] top-[26.33%] w-[17.26%]" },
       { name: "carnation", at: "left-[19.46%] top-[19.24%] w-[9.92%]", rotate: -135.0 },
       { name: "peony", at: "left-[69.7%] top-[63.34%] w-[9.66%]", rotate: 124.2 },
-      /* Đôi én: cửa mở thì bay vào từ ngoài khung rồi đập cánh tại chỗ */
+      /* Đôi én: bay vào từ sát mép khung cùng lúc chữ "Lễ Thành Hôn" hiện ra */
       {
         name: "swallow",
         at: "left-[70.72%] top-[6.41%] w-[20.52%]",
         rotate: -25.1,
         flip: true,
         motion: "swallow",
-        flyIn: { x: 280, y: -240 },
+        flyIn: { x: 175, y: -110 },
       },
       /* Con thứ hai cho thành một đôi — bay chéo lên, hướng về con phía trên */
       {
@@ -165,7 +165,7 @@ export const design: Record<SectionId, SectionDesign> = {
         rotate: -45,
         motion: "swallow",
         phase: 0.45,
-        flyIn: { x: -300, y: 170 },
+        flyIn: { x: -160, y: 90 },
       },
     ],
   },

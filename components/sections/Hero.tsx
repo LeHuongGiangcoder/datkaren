@@ -7,8 +7,9 @@ import { couple, hero } from "@/content/client";
  *
  * Tên hai người là hình vector `names-script` (lấy thẳng từ PDF) nằm trong
  * `design.hero.decor`; ở đây chỉ còn một thẻ h1 ẩn để trình đọc màn hình và
- * công cụ tìm kiếm đọc được tên. Các dòng gắn `data-hero` hiện ngay khi trang
- * mở, không chờ cuộn.
+ * công cụ tìm kiếm đọc được tên. Khối `data-hero` hiện ngay khi trang mở, không
+ * chờ cuộn, cùng lúc đôi én bay vào; `data-hero-part` nói dòng nào hiện kiểu gì
+ * (xem Motion.tsx).
  */
 export function Hero() {
   return (
@@ -18,13 +19,13 @@ export function Hero() {
       </h1>
 
       <div data-reveal data-hero aria-hidden className="absolute inset-0">
-        <ArtBox box={[356, 585, 400, 587]} className="bg-ink" />
-        <ArtText x={540} y={597} size="md" font="display" className="text-crimson">
+        <ArtBox data-hero-part="rule" box={[356, 585, 400, 587]} className="origin-right bg-ink" />
+        <ArtText data-hero-part="line" x={540} y={597} size="md" font="display" className="text-crimson">
           {hero.title}
         </ArtText>
-        <ArtBox box={[680, 585, 724, 587]} className="bg-ink" />
+        <ArtBox data-hero-part="rule" box={[680, 585, 724, 587]} className="origin-left bg-ink" />
 
-        <ArtText x={534} y={1115} size="md" font="display" className="text-crimson">
+        <ArtText data-hero-part="line" x={534} y={1115} size="md" font="display" className="text-crimson">
           {hero.date}
         </ArtText>
       </div>
@@ -32,6 +33,7 @@ export function Hero() {
       <ArtText
         data-reveal
         data-hero
+        data-hero-part="hint"
         x={539}
         y={1715}
         size="sm"
