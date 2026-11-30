@@ -297,7 +297,7 @@ export const venue = {
    * ⚠️ TẠM: link tìm theo địa chỉ. Xin khách link chia sẻ ghim sẵn trên Google
    * Maps (maps.app.goo.gl/…) rồi thay vào — tìm theo chữ dễ ra nhầm chỗ.
    */
-  mapUrl: "https://www.google.com/maps/search/?api=1&query=20%20%C4%91%C6%B0%E1%BB%9Dng%207A%2C%20P.%20B%C3%ACnh%20Tr%C6%B0ng%2C%20TPHCM",
+  mapUrl: "https://www.google.com/maps/search/?api=1&query=20%20%C4%91%C6%B0%E1%BB%9Dng%207A%2C%20P.%20An%20Kh%C3%A1nh%2C%20TPHCM",
   mapLabel: "Xem bản đồ",
   note: "",
 };
