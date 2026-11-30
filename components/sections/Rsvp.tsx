@@ -111,143 +111,153 @@ export function Rsvp() {
             {rsvp.editAgain}
           </ArtBox>
         </div>
-      ) : (
-        <form onSubmit={handleSubmit} data-reveal className="absolute inset-0 text-ink">
-          {/*
-            Nhịp dọc đều: mỗi câu hỏi cách câu trước 90px (khổ thiết kế) tính từ
-            đáy khối trước. Mọi nhãn và ô nhập căn trái ở cùng một cột (X).
-          */}
-          <Label y={384} htmlFor="rsvp-name">
-            {fields.name.label}
+      ) : null}
+
+      {/*
+        Gửi xong thì giấu form chứ không gỡ: Motion chỉ làm hiện `data-reveal` một
+        lần, gắn lại là form kẹt ở opacity 0. Giữ lại cũng để khách bấm sửa vẫn
+        thấy nguyên những gì đã điền.
+      */}
+      <form
+        onSubmit={handleSubmit}
+        data-reveal
+        hidden={status === "sent"}
+        className="absolute inset-0 text-ink"
+      >
+        {/*
+          Nhịp dọc đều: mỗi câu hỏi cách câu trước 90px (khổ thiết kế) tính từ
+          đáy khối trước. Mọi nhãn và ô nhập căn trái ở cùng một cột (X).
+        */}
+        <Label y={384} htmlFor="rsvp-name">
+          {fields.name.label}
+        </Label>
+        <ArtBox box={[X, 392, XR, 456]} className="rule-dotted">
+          <input
+            id="rsvp-name"
+            name="name"
+            required
+            autoComplete="name"
+            maxLength={80}
+            defaultValue={personalized ? guest?.name : undefined}
+            readOnly={personalized && Boolean(guest)}
+            className="art-input"
+          />
+        </ArtBox>
+
+        <Label y={546} htmlFor="rsvp-phone">
+          {fields.phone.label}
+        </Label>
+        <ArtBox box={[X, 554, XR, 618]} className="rule-dotted">
+          <input
+            id="rsvp-phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={20}
+            className="art-input"
+          />
+        </ArtBox>
+
+        <fieldset>
+          <legend className="sr-only">{fields.side.label}</legend>
+          <Label aria-hidden y={708}>
+            {fields.side.label}
           </Label>
-          <ArtBox box={[X, 392, XR, 456]} className="rule-dotted">
-            <input
-              id="rsvp-name"
-              name="name"
-              required
-              autoComplete="name"
-              maxLength={80}
-              defaultValue={personalized ? guest?.name : undefined}
-              readOnly={personalized && Boolean(guest)}
-              className="art-input"
-            />
-          </ArtBox>
+          {fields.side.options.slice(0, 2).map((option, i) => (
+            <Radio
+              key={option}
+              name="side"
+              value={option}
+              checked={side === option}
+              onChange={() => setSide(option)}
+              x={i === 0 ? X : X + 236}
+              y={758}
+              baseline={782}
+            >
+              {option}
+            </Radio>
+          ))}
+        </fieldset>
 
-          <Label y={546} htmlFor="rsvp-phone">
-            {fields.phone.label}
+        <fieldset>
+          <legend className="sr-only">{fields.attending.label}</legend>
+          <Label aria-hidden y={878}>
+            {fields.attending.label}
           </Label>
-          <ArtBox box={[X, 554, XR, 618]} className="rule-dotted">
-            <input
-              id="rsvp-phone"
-              name="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              maxLength={20}
-              className="art-input"
-            />
-          </ArtBox>
+          {(["yes", "no"] as const).map((value, i) => (
+            <Radio
+              key={value}
+              name="attending"
+              value={value}
+              checked={attending === value}
+              onChange={() => setAttending(value)}
+              x={i === 0 ? X : X + 236}
+              y={928}
+              baseline={952}
+            >
+              {fields.attending[value]}
+            </Radio>
+          ))}
+        </fieldset>
 
-          <fieldset>
-            <legend className="sr-only">{fields.side.label}</legend>
-            <Label aria-hidden y={708}>
-              {fields.side.label}
-            </Label>
-            {fields.side.options.slice(0, 2).map((option, i) => (
-              <Radio
-                key={option}
-                name="side"
-                value={option}
-                checked={side === option}
-                onChange={() => setSide(option)}
-                x={i === 0 ? X : X + 236}
-                y={758}
-                baseline={782}
-              >
-                {option}
-              </Radio>
-            ))}
-          </fieldset>
+        <Label y={1048} htmlFor="rsvp-guests">
+          {fields.guests.label}
+        </Label>
+        <ArtBox box={[X, 1056, XR, 1120]} className="rule-dotted">
+          <input
+            id="rsvp-guests"
+            name="guests"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={20}
+            disabled={attending === "no"}
+            className="art-input disabled:text-tone-muted"
+          />
+        </ArtBox>
 
-          <fieldset>
-            <legend className="sr-only">{fields.attending.label}</legend>
-            <Label aria-hidden y={878}>
-              {fields.attending.label}
-            </Label>
-            {(["yes", "no"] as const).map((value, i) => (
-              <Radio
-                key={value}
-                name="attending"
-                value={value}
-                checked={attending === value}
-                onChange={() => setAttending(value)}
-                x={i === 0 ? X : X + 236}
-                y={928}
-                baseline={952}
-              >
-                {fields.attending[value]}
-              </Radio>
-            ))}
-          </fieldset>
+        <Label y={1210} htmlFor="rsvp-diet">
+          {fields.diet.label}
+        </Label>
+        <ArtBox box={[X, 1218, XR, 1282]} className="rule-dotted">
+          <input
+            id="rsvp-diet"
+            name="diet"
+            maxLength={160}
+            placeholder={fields.diet.placeholder}
+            className="art-input"
+          />
+        </ArtBox>
 
-          <Label y={1048} htmlFor="rsvp-guests">
-            {fields.guests.label}
-          </Label>
-          <ArtBox box={[X, 1056, XR, 1120]} className="rule-dotted">
-            <input
-              id="rsvp-guests"
-              name="guests"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={20}
-              disabled={attending === "no"}
-              className="art-input disabled:text-tone-muted"
-            />
-          </ArtBox>
+        <Label y={1372} htmlFor="rsvp-message">
+          {fields.message.label}
+        </Label>
+        <ArtBox box={[X, 1392, XR, 1512]} className="rounded-card border border-tone-line">
+          <textarea
+            id="rsvp-message"
+            name="message"
+            maxLength={600}
+            className="art-input resize-none py-[0.4em]"
+          />
+        </ArtBox>
 
-          <Label y={1210} htmlFor="rsvp-diet">
-            {fields.diet.label}
-          </Label>
-          <ArtBox box={[X, 1218, XR, 1282]} className="rule-dotted">
-            <input
-              id="rsvp-diet"
-              name="diet"
-              maxLength={160}
-              placeholder={fields.diet.placeholder}
-              className="art-input"
-            />
-          </ArtBox>
+        <ArtBox
+          as="button"
+          type="submit"
+          box={[394, 1567, 686, 1644]}
+          disabled={status === "sending"}
+          className="rounded-btn bg-crimson font-body text-art-sm text-surface shadow-paper disabled:bg-ink"
+        >
+          {status === "sending" ? rsvp.sending : rsvp.submit}
+        </ArtBox>
 
-          <Label y={1372} htmlFor="rsvp-message">
-            {fields.message.label}
-          </Label>
-          <ArtBox box={[X, 1392, XR, 1512]} className="rounded-card border border-tone-line">
-            <textarea
-              id="rsvp-message"
-              name="message"
-              maxLength={600}
-              className="art-input resize-none py-[0.4em]"
-            />
-          </ArtBox>
-
-          <ArtBox
-            as="button"
-            type="submit"
-            box={[394, 1567, 686, 1644]}
-            disabled={status === "sending"}
-            className="rounded-btn bg-crimson font-body text-art-sm text-surface shadow-paper disabled:bg-ink"
-          >
-            {status === "sending" ? rsvp.sending : rsvp.submit}
-          </ArtBox>
-
-          {status === "error" ? (
-            <ArtText role="alert" x={540} y={1700} size="xs" className="text-crimson">
-              {rsvp.errorNote}
-            </ArtText>
-          ) : null}
-        </form>
-      )}
+        {status === "error" ? (
+          <ArtText role="alert" x={540} y={1700} size="xs" className="text-crimson">
+            {rsvp.errorNote}
+          </ArtText>
+        ) : null}
+      </form>
     </SectionWrapper>
   );
 }
