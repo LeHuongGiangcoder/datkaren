@@ -53,6 +53,8 @@ export const assets = {
 
   /** Atlas chuyển động: nhiều khung hình xếp lưới trên một ảnh (chim đập cánh, hoa nở) */
   sprites: {
+    "bird-branch-head": { src: "/brand/sprites/bird-branch-head.webp", width: 2240, height: 1500 },
+    "bird-card-rig": { src: "/brand/sprites/bird-card-rig.webp", width: 1000, height: 2668 },
     "lily-red-bloom": { src: "/brand/sprites/lily-red-bloom.webp", width: 2816, height: 2816 },
     "lily-red-closed": { src: "/brand/sprites/lily-red-closed.webp", width: 256, height: 256 },
     "lily-white-bloom": { src: "/brand/sprites/lily-white-bloom.webp", width: 2816, height: 2816 },

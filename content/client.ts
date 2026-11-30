@@ -56,7 +56,7 @@ export const sections: SectionId[] = [
  * `"top-[6%] -left-[4%] w-[28%]"`. Dùng % thay vì rem để hoạ tiết co theo
  * section trên điện thoại; `hideOnMobile` cho những cái màn hẹp không còn chỗ.
  */
-export type MotionKind = "swallow" | "lily-white" | "lily-red";
+export type MotionKind = "swallow" | "bird-card" | "lily-white" | "lily-red";
 
 export type DecorPlacement = {
   name: ElementName;
@@ -74,19 +74,22 @@ export type DecorPlacement = {
   /**
    * Thay ảnh tĩnh bằng hoạt cảnh thật từ atlas trong brand/sprites:
    *   "swallow"    chim đập cánh, lặp mãi
+   *   "bird-card"  chim cầm biển đập cánh, lặp mãi
    *   "lily-white" hoa ly trắng nở nốt (từ hé nửa chừng) một lần khi thiệp mở
    *   "lily-red"   hoa ly đỏ như trên, trễ hơn hoa trắng 0.15s
-   * `name` phải là ảnh tĩnh tương ứng (swallow / lily-white / lily-red): nó là
+   *   "bird-branch" chim đậu cành quay đầu, hót một tiếng rồi quay lại, lặp mãi
+   * `name` phải là ảnh tĩnh tương ứng (bird-branch / swallow / bird-card / lily-white / lily-red): nó là
    * khung chuẩn để đặt hoạt cảnh và là chỗ dựa khi atlas không tải được.
    */
-  motion?: MotionKind;
+  motion?: MotionKind | "bird-branch";
   /** 0–1, chỉ cho `motion: "swallow"`: lệch pha đập cánh để hai con không vỗ đồng loạt. */
   phase?: number;
   /**
-   * Bay vào khi thiệp mở: xuất phát lệch `x`/`y` (% kích thước của chính nó)
+   * Bay vào khi thiệp mở (`on: "open"`, mặc định) hoặc khi khách cuộn tới
+   * (`on: "scroll"`): xuất phát lệch `x`/`y` (% kích thước của chính nó)
    * rồi bay về đúng vị trí. Hướng lệch nên ngược với hướng chim đang bay.
    */
-  flyIn?: { x: number; y: number };
+  flyIn?: { x: number; y: number; on?: "open" | "scroll" };
   /** Trôi chậm hơn trang bao nhiêu % khi cuộn. */
   parallax?: number;
   hideOnMobile?: boolean;
@@ -215,7 +218,13 @@ export const design: Record<SectionId, SectionDesign> = {
     overlay: 0,
     edge: { mask: "torn-d", top: -5.07, bottom: -2.68 },
     decor: [
-      { name: "bird-card", at: "left-[12.96%] top-[18.59%] w-[72.5%]" },
+      /* Cuộn tới thì chim bay từ mép trái vào, rồi đập cánh mãi tại chỗ */
+      {
+        name: "bird-card",
+        at: "left-[12.96%] top-[18.59%] w-[72.5%]",
+        motion: "bird-card",
+        flyIn: { x: -125, y: -18, on: "scroll" },
+      },
       { name: "house-sketch", at: "left-[14%] top-[49.43%] w-[72%]" },
     ],
   },
@@ -245,7 +254,7 @@ export const design: Record<SectionId, SectionDesign> = {
       { name: "lily-white", at: "left-[12.63%] top-[55.92%] w-[23.04%]" },
       { name: "carnation", at: "left-[55.1%] top-[38.72%] w-[26.39%]", rotate: 88.4 },
       { name: "plaque-thanks", at: "left-[5.52%] top-[34.81%] w-[87.86%]" },
-      { name: "bird-branch", at: "-left-[7.58%] -top-[24.36%] w-[108.82%]" },
+      { name: "bird-branch", at: "-left-[7.58%] -top-[24.36%] w-[108.82%]", motion: "bird-branch" },
       { name: "peony", at: "left-[10.81%] top-[54.16%] w-[10.52%]", flip: true },
       { name: "lily-red", at: "left-[15.74%] top-[55.88%] w-[10.35%]" },
       { name: "swallow", at: "left-[59.3%] top-[25.04%] w-[33.92%]", rotate: -25.1, flip: true },

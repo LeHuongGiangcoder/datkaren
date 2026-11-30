@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { Decor } from "./Decor";
+import type { ElementName } from "@/content/assets";
 import { design, type SectionId } from "@/content/client";
 import { artboard as artboardSpec } from "@/content/theme";
 import {
@@ -34,6 +35,11 @@ type SectionWrapperProps = {
   labelledBy?: string;
   /** Chỉ cho layout (grid, min-height…), tuyệt đối không dùng để đặt màu hay size chữ. */
   className?: string;
+  /**
+   * Chữ gắn lên một hoạ tiết trong `design`, tra theo `name` của hoạ tiết. Đặt
+   * theo % của chính hoạ tiết đó, và bay / nhấp nhô cùng nó.
+   */
+  decorContent?: Partial<Record<ElementName, ReactNode>>;
   children: ReactNode;
 };
 
@@ -59,6 +65,7 @@ export function SectionWrapper({
   priority = false,
   labelledBy,
   className = "",
+  decorContent,
   children,
 }: SectionWrapperProps) {
   const spec = design[section];
@@ -95,7 +102,9 @@ export function SectionWrapper({
     : undefined;
 
   const decor = spec.decor?.map((item, i) => (
-    <Decor key={`${item.name}-${i}`} {...item} priority={priority} />
+    <Decor key={`${item.name}-${i}`} {...item} priority={priority}>
+      {decorContent?.[item.name]}
+    </Decor>
   ));
 
   return (

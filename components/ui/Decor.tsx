@@ -1,16 +1,19 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 import type { DecorPlacement } from "@/content/client";
 import { artboard } from "@/content/theme";
 import { element, sprite } from "@/lib/assets";
 
+import { BirdBranchArt } from "./BirdBranchArt";
 import { MotionArt } from "./MotionArt";
 
 /**
  * Một hoạ tiết rời của khách, đặt lên nền section.
  *
- * Luôn `aria-hidden` và không bắt chuột — chúng không mang nghĩa gì, chỉ để
- * nhìn. Vị trí và bề rộng viết bằng utility của Tailwind trong `at` (ví dụ
+ * `aria-hidden` và không bắt chuột — chúng không mang nghĩa gì, chỉ để nhìn.
+ * Ngoại lệ: hoạ tiết mang chữ (`children`, vd. chữ trên biển chim cầm) thì
+ * trình đọc màn hình vẫn phải đọc được chữ đó. Vị trí và bề rộng viết bằng utility của Tailwind trong `at` (ví dụ
  * `"top-[6%] -left-[4%] w-[28%]"`), nên đặt lại hoạ tiết là sửa một chuỗi
  * trong content/client.ts chứ không phải sửa component.
  *
@@ -40,7 +43,8 @@ export function Decor({
   parallax,
   hideOnMobile,
   priority = false,
-}: DecorPlacement & { priority?: boolean }) {
+  children,
+}: DecorPlacement & { priority?: boolean; children?: ReactNode }) {
   const art = element(name);
   if (!art) return null;
 
@@ -53,9 +57,9 @@ export function Decor({
 
   return (
     <span
-      aria-hidden
+      aria-hidden={children ? undefined : true}
       data-parallax={parallax || undefined}
-      data-fly={flyIn ? "" : undefined}
+      data-fly={flyIn ? (flyIn.on ?? "open") : undefined}
       data-fly-x={flyIn?.x}
       data-fly-y={flyIn?.y}
       className={[
@@ -69,7 +73,9 @@ export function Decor({
     >
       <span className="block" style={{ transform: transform || undefined }}>
         <span className={sway ? "block origin-top animate-sway" : "block"}>
-          {motion && motionAtlas ? (
+          {motion === "bird-branch" && motionAtlas ? (
+            <BirdBranchArt art={art} atlas={motionAtlas} sizes={sizesFor(at)} priority={priority} />
+          ) : motion && motion !== "bird-branch" && motionAtlas ? (
             <MotionArt
               kind={motion}
               art={art}
@@ -78,17 +84,22 @@ export function Decor({
               sizes={sizesFor(at)}
               priority={priority}
               phase={phase}
-            />
+            >
+              {children}
+            </MotionArt>
           ) : (
-            <Image
-              src={art.src}
-              alt=""
-              width={art.width ?? 600}
-              height={art.height ?? 600}
-              sizes={sizesFor(at)}
-              priority={priority}
-              className="h-auto w-full"
-            />
+            <span className="relative block">
+              <Image
+                src={art.src}
+                alt=""
+                width={art.width ?? 600}
+                height={art.height ?? 600}
+                sizes={sizesFor(at)}
+                priority={priority}
+                className="h-auto w-full"
+              />
+              {children}
+            </span>
           )}
         </span>
       </span>
@@ -98,6 +109,8 @@ export function Decor({
 
 /** Tên atlas (và poster) trong brand/sprites cho từng loại hoạt cảnh. */
 const MOTION_ATLAS: Record<NonNullable<DecorPlacement["motion"]>, { atlas: string; poster?: string }> = {
+  "bird-card": { atlas: "bird-card-rig" },
+  "bird-branch": { atlas: "bird-branch-head" },
   swallow: { atlas: "swallow-flight" },
   "lily-white": { atlas: "lily-white-bloom", poster: "lily-white-half" },
   "lily-red": { atlas: "lily-red-bloom", poster: "lily-red-half" },

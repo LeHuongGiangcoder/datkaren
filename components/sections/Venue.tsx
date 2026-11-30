@@ -3,13 +3,26 @@ import { SectionWrapper } from "@/components/ui/SectionWrapper";
 import { venue, venueInfo } from "@/content/client";
 
 /**
- * Địa điểm — dùng lại layout trang phục (layout4) trên nền đỏ: chim ngậm tấm
+ * Địa điểm — dùng lại layout trang phục (layout4) trên nền đỏ: chim cầm tấm
  * biển ghi tên địa điểm, bản vẽ ngôi nhà, dưới cùng là địa chỉ và nút bản đồ. Chim và ngôi nhà
  * là hoạ tiết trong `design.venue`; chữ trên biển giữ màu son vì biển trắng.
  */
 export function Venue() {
   return (
-    <SectionWrapper section="venue" artboard labelledBy="venue-title">
+    <SectionWrapper
+      section="venue"
+      artboard
+      labelledBy="venue-title"
+      decorContent={{
+        /* Chữ trên biển bay và nhấp nhô cùng chim. Tấm biển hơi nghiêng lên
+           bên phải (~4°), chữ nghiêng theo. */
+        "bird-card": (
+          <span className="absolute left-[51.1%] top-[81.8%] -translate-x-1/2 -translate-y-1/2 -rotate-4 whitespace-nowrap font-display text-art-lg text-crimson">
+            {venueInfo.sign}
+          </span>
+        ),
+      }}
+    >
       <div data-reveal className="absolute inset-0">
         <ArtText x={540} y={187} size="sm" className="font-medium">
           {venueInfo.eyebrow}
@@ -17,13 +30,6 @@ export function Venue() {
         <ArtBox box={[379, 210, 701, 213]} className="bg-tone-fg" />
         <ArtText as="h2" id="venue-title" x={540} y={297} size="lg" font="display">
           {venueInfo.title}
-        </ArtText>
-      </div>
-
-      {/* Tấm biển trong tranh hơi nghiêng lên bên phải (~4°), chữ nghiêng theo */}
-      <div data-reveal className="absolute inset-0">
-        <ArtText as="p" x={540} y={798} size="lg" font="display" className="-rotate-4 text-crimson">
-          {venueInfo.sign}
         </ArtText>
       </div>
 

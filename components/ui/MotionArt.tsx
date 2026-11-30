@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useExperience } from "@/components/experience/ExperienceProvider";
 import type { MotionKind } from "@/content/client";
@@ -12,6 +12,8 @@ import type { Asset } from "@/lib/assets";
  * (xem thư mục brand/sprites). Dùng qua `Decor` với tuỳ chọn `motion`.
  *
  *   swallow     8 khung, một chu kỳ đập cánh 640ms, lặp mãi
+ *   bird-card   rig bốn lớp (cánh xa, thân + biển, cánh gần, vùng giấu cánh), hai cánh xoay quanh
+ *               vai liên tục, 1.2s một nhịp, lặp mãi
  *   lily-white  121 khung, nở nốt từ khung hé nửa chừng trong 0.9s rồi giữ khung cuối
  *   lily-red    như trên, 0.85s và trễ 0.15s so với hoa trắng
  *
@@ -31,6 +33,7 @@ import type { Asset } from "@/lib/assets";
  * Thay ảnh tĩnh hoặc atlas khác thì phải đo lại.
  */
 const FIT: Record<MotionKind, { left: number; top: number; width: number }> = {
+  "bird-card": { left: 0, top: 0, width: 1 },
   swallow: { left: -0.0997, top: -0.0264, width: 1.2295 },
   "lily-white": { left: -0.0887, top: -0.2252, width: 1.2034 },
   "lily-red": { left: -0.1655, top: -0.0916, width: 1.2398 },
@@ -38,12 +41,25 @@ const FIT: Record<MotionKind, { left: number; top: number; width: number }> = {
 
 /** Kích thước một khung hình trong atlas. */
 const CELL: Record<MotionKind, { w: number; h: number }> = {
+  "bird-card": { w: 1000, h: 667 },
   swallow: { w: 384, h: 512 },
   "lily-white": { w: 256, h: 256 },
   "lily-red": { w: 256, h: 256 },
 };
 
 const SWALLOW = { cycleMs: 920, frames: 8, columns: 4 };
+/**
+ * Rig của chim cầm biển — theo brand/design-source/bird-flight-kit, riêng cánh
+ * gần dời khớp về đúng gốc cánh và xoay ít hơn kit, nếu không cánh hạ xuống là
+ * rời khỏi vai (atlas cũng được vá vai, xem scripts/build-bird-rig.mjs). `pivot` là khớp vai theo px của khung 1000×667.
+ * `bob`: cả con chim (và chữ trên biển) nhấp nhô ±% chiều cao theo nhịp cánh.
+ */
+const BIRD_CARD = {
+  cycleMs: 1200,
+  bob: 0.6,
+  far: { row: 0, pivot: [598, 277], turn: 82, lag: 0.045 },
+  near: { row: 2, pivot: [486, 259], turn: -58, lag: 0 },
+} as const;
 const LILY = { frames: 121, columns: 11 };
 /**
  * Hoa không nở từ nụ: bắt đầu ở khung đã hé nửa chừng (`BLOOM_FROM`, khung 54
@@ -81,6 +97,40 @@ function drawFrame(
     cell.w,
     cell.h,
   );
+}
+
+/**
+ * Vẽ chim cầm biển ở pha `p` (0–1). Vẽ ngược từ lớp trên xuống: cánh gần, khoét
+ * đi phần lẩn dưới lông sườn (hàng 3 của atlas, đứng yên theo thân), rồi lót
+ * thân + biển và cánh xa xuống dưới bằng `destination-over`.
+ */
+function drawBirdCard(
+  ctx: CanvasRenderingContext2D,
+  rig: HTMLImageElement,
+  cell: { w: number; h: number },
+  p: number,
+) {
+  const { w, h } = cell;
+  const layer = (row: number) => ctx.drawImage(rig, 0, row * h, w, h, 0, 0, w, h);
+  const wing = ({ row, pivot, turn, lag }: (typeof BIRD_CARD)["far" | "near"]) => {
+    const raw = (1 - Math.cos(2 * Math.PI * p)) / 2 + lag * Math.sin(2 * Math.PI * p);
+    const q = Math.max(0, Math.min(1, raw));
+    ctx.save();
+    ctx.translate(pivot[0], pivot[1]);
+    ctx.rotate((turn * q * Math.PI) / 180);
+    ctx.scale(1 - 0.22 * q, 1 - 0.13 * q);
+    ctx.translate(-pivot[0], -pivot[1]);
+    layer(row);
+    ctx.restore();
+  };
+  ctx.clearRect(0, 0, w, h);
+  wing(BIRD_CARD.near);
+  ctx.globalCompositeOperation = "destination-out";
+  layer(3);
+  ctx.globalCompositeOperation = "destination-over";
+  layer(1);
+  wing(BIRD_CARD.far);
+  ctx.globalCompositeOperation = "source-over";
 }
 
 /**
@@ -143,9 +193,11 @@ type Props = {
   priority?: boolean;
   /** 0–1: lệch pha chu kỳ đập cánh, để hai con chim không vỗ đồng loạt. */
   phase?: number;
+  /** Nội dung gắn lên hoạ tiết (chữ trên biển), chuyển động cùng nó. */
+  children?: ReactNode;
 };
 
-export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0 }: Props) {
+export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0, children }: Props) {
   const { opened } = useExperience();
   const wrapRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -158,11 +210,12 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
 
   const cell = CELL[kind];
   const fit = FIT[kind];
-  const isBloom = kind !== "swallow";
+  const isBloom = kind === "lily-white" || kind === "lily-red";
 
   // Tải atlas, vẽ khung đầu tiên ngay trong lúc tải xong (trước khi lộ canvas).
   useEffect(() => {
     let cancelled = false;
+    let observer: IntersectionObserver | null = null;
     const img = new window.Image();
     img.decoding = "async";
     img.onload = () => {
@@ -174,15 +227,31 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
       }
       atlasRef.current = img;
       if (kind === "swallow") drawFrame(ctx, img, cell, SWALLOW.columns, 0);
+      else if (kind === "bird-card") drawBirdCard(ctx, img, cell, 0);
       else drawBloom(ctx, img, cell, BLOOM_FROM);
       setReady(true);
     };
     img.onerror = () => {
       if (!cancelled) setFailed(true);
     };
-    img.src = atlas.src;
+    // Chim cầm biển nằm sâu dưới trang: chờ khách cuộn tới gần mới tải.
+    const node = wrapRef.current;
+    if (kind === "bird-card" && node && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          observer?.disconnect();
+          img.src = atlas.src;
+        },
+        { rootMargin: "150% 0px" },
+      );
+      observer.observe(node);
+    } else {
+      img.src = atlas.src;
+    }
     return () => {
       cancelled = true;
+      observer?.disconnect();
       img.onload = null;
       img.onerror = null;
     };
@@ -218,6 +287,33 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
         lastFrame = frame;
         drawFrame(ctx, img, cell, SWALLOW.columns, frame);
       }
+      if (visible && !document.hidden) raf = requestAnimationFrame(tick);
+    };
+    const resume = () => {
+      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(tick);
+    };
+    resume();
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [kind, ready, visible, phase, cell]);
+
+  // Chim cầm biển: hai cánh xoay liên tục, dừng khi ra khỏi màn hình hoặc chuyển tab.
+  useEffect(() => {
+    if (kind !== "bird-card" || !ready) return;
+    const node = wrapRef.current;
+    const ctx = canvasRef.current?.getContext("2d");
+    const img = atlasRef.current;
+    if (!node || !ctx || !img || prefersReducedMotion()) return; // đứng yên, cánh giương
+
+    let raf = 0;
+    const tick = (now: number) => {
+      raf = 0;
+      const p = (now / BIRD_CARD.cycleMs + phase) % 1;
+      drawBirdCard(ctx, img, cell, p);
+      node.style.transform = `translateY(${(-BIRD_CARD.bob * Math.cos(2 * Math.PI * p)).toFixed(3)}%)`;
       if (visible && !document.hidden) raf = requestAnimationFrame(tick);
     };
     const resume = () => {
@@ -301,6 +397,7 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
           style={{ ...box, aspectRatio: `${cell.w} / ${cell.h}`, opacity: ready ? 1 : 0 }}
         />
       )}
+      {children}
     </span>
   );
 }
