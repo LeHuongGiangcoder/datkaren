@@ -109,7 +109,7 @@ export function Decor({
 
 /** Tên atlas (và poster) trong brand/sprites cho từng loại hoạt cảnh. */
 const MOTION_ATLAS: Record<NonNullable<DecorPlacement["motion"]>, { atlas: string; poster?: string }> = {
-  "bird-card": { atlas: "bird-card-rig" },
+  "bird-card": { atlas: "bird-card-flight" },
   "bird-branch": { atlas: "bird-branch-head" },
   swallow: { atlas: "swallow-flight" },
   "lily-white": { atlas: "lily-white-bloom", poster: "lily-white-half" },

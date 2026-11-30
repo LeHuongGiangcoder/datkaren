@@ -292,7 +292,7 @@ export const ceremony = {
 export const venue = {
   name: "Tư gia",
   hall: "",
-  address: "20 đường 7A, P. Bình Trưng, TPHCM",
+  address: "20 đường 7A, P. An Khánh, TPHCM",
   /**
    * ⚠️ TẠM: link tìm theo địa chỉ. Xin khách link chia sẻ ghim sẵn trên Google
    * Maps (maps.app.goo.gl/…) rồi thay vào — tìm theo chữ dễ ra nhầm chỗ.

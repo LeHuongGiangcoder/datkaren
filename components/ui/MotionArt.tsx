@@ -12,8 +12,7 @@ import type { Asset } from "@/lib/assets";
  * (xem thư mục brand/sprites). Dùng qua `Decor` với tuỳ chọn `motion`.
  *
  *   swallow     8 khung, một chu kỳ đập cánh 640ms, lặp mãi
- *   bird-card   rig bốn lớp (cánh xa, thân + biển, cánh gần, vùng giấu cánh), hai cánh xoay quanh
- *               vai liên tục, 1.2s một nhịp, lặp mãi
+ *   bird-card   29 khung, một nhịp đập cánh 1.2s, lặp mãi
  *   lily-white  121 khung, nở nốt từ khung hé nửa chừng trong 0.9s rồi giữ khung cuối
  *   lily-red    như trên, 0.85s và trễ 0.15s so với hoa trắng
  *
@@ -29,11 +28,11 @@ import type { Asset } from "@/lib/assets";
 /**
  * Vị trí canvas trong hộp của ảnh tĩnh, tính bằng tỉ lệ (0–1) của chiều rộng
  * và chiều cao ảnh tĩnh. Đo một lần bằng cách chồng khung hình của kit lên ảnh
- * tĩnh: én căn theo mỏ và chóp đuôi, hoa ly căn theo hộp bao của khung đã nở.
+ * tĩnh: én căn theo mỏ và chóp đuôi, chim cầm biển căn theo tấm biển, hoa ly căn theo hộp bao của khung đã nở.
  * Thay ảnh tĩnh hoặc atlas khác thì phải đo lại.
  */
 const FIT: Record<MotionKind, { left: number; top: number; width: number }> = {
-  "bird-card": { left: 0, top: 0, width: 1 },
+  "bird-card": { left: 0.1202, top: -0.0541, width: 0.7341 },
   swallow: { left: -0.0997, top: -0.0264, width: 1.2295 },
   "lily-white": { left: -0.0887, top: -0.2252, width: 1.2034 },
   "lily-red": { left: -0.1655, top: -0.0916, width: 1.2398 },
@@ -41,7 +40,7 @@ const FIT: Record<MotionKind, { left: number; top: number; width: number }> = {
 
 /** Kích thước một khung hình trong atlas. */
 const CELL: Record<MotionKind, { w: number; h: number }> = {
-  "bird-card": { w: 1000, h: 667 },
+  "bird-card": { w: 519, h: 492 },
   swallow: { w: 384, h: 512 },
   "lily-white": { w: 256, h: 256 },
   "lily-red": { w: 256, h: 256 },
@@ -49,17 +48,20 @@ const CELL: Record<MotionKind, { w: number; h: number }> = {
 
 const SWALLOW = { cycleMs: 920, frames: 8, columns: 4 };
 /**
- * Rig của chim cầm biển — theo brand/design-source/bird-flight-kit, riêng cánh
- * gần dời khớp về đúng gốc cánh và xoay ít hơn kit, nếu không cánh hạ xuống là
- * rời khỏi vai (atlas cũng được vá vai, xem scripts/build-bird-rig.mjs). `pivot` là khớp vai theo px của khung 1000×667.
- * `bob`: cả con chim (và chữ trên biển) nhấp nhô ±% chiều cao theo nhịp cánh.
+ * Chim cầm biển: 36 nhịp 33ms một vòng, mỗi nhịp trỏ tới một ô của atlas (xem
+ * scripts/build-bird-flight.mjs). Hạ cánh nhanh, nâng cánh chậm hơn; vài ô đọng
+ * hai nhịp vì frame nội suy của kit ở đó bị nát. `bob`: cả con chim (và chữ trên
+ * biển) nhấp nhô ±% chiều cao theo nhịp cánh.
  */
 const BIRD_CARD = {
   cycleMs: 1200,
   bob: 0.6,
-  far: { row: 0, pivot: [598, 277], turn: 82, lag: 0.045 },
-  near: { row: 2, pivot: [486, 259], turn: -58, lag: 0 },
-} as const;
+  columns: 6,
+  sequence: [
+    0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 9, 10, 10, 11, 11, 11, 12, 13, 14, 15, 16, 16, 17, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+  ],
+};
 const LILY = { frames: 121, columns: 11 };
 /**
  * Hoa không nở từ nụ: bắt đầu ở khung đã hé nửa chừng (`BLOOM_FROM`, khung 54
@@ -97,40 +99,6 @@ function drawFrame(
     cell.w,
     cell.h,
   );
-}
-
-/**
- * Vẽ chim cầm biển ở pha `p` (0–1). Vẽ ngược từ lớp trên xuống: cánh gần, khoét
- * đi phần lẩn dưới lông sườn (hàng 3 của atlas, đứng yên theo thân), rồi lót
- * thân + biển và cánh xa xuống dưới bằng `destination-over`.
- */
-function drawBirdCard(
-  ctx: CanvasRenderingContext2D,
-  rig: HTMLImageElement,
-  cell: { w: number; h: number },
-  p: number,
-) {
-  const { w, h } = cell;
-  const layer = (row: number) => ctx.drawImage(rig, 0, row * h, w, h, 0, 0, w, h);
-  const wing = ({ row, pivot, turn, lag }: (typeof BIRD_CARD)["far" | "near"]) => {
-    const raw = (1 - Math.cos(2 * Math.PI * p)) / 2 + lag * Math.sin(2 * Math.PI * p);
-    const q = Math.max(0, Math.min(1, raw));
-    ctx.save();
-    ctx.translate(pivot[0], pivot[1]);
-    ctx.rotate((turn * q * Math.PI) / 180);
-    ctx.scale(1 - 0.22 * q, 1 - 0.13 * q);
-    ctx.translate(-pivot[0], -pivot[1]);
-    layer(row);
-    ctx.restore();
-  };
-  ctx.clearRect(0, 0, w, h);
-  wing(BIRD_CARD.near);
-  ctx.globalCompositeOperation = "destination-out";
-  layer(3);
-  ctx.globalCompositeOperation = "destination-over";
-  layer(1);
-  wing(BIRD_CARD.far);
-  ctx.globalCompositeOperation = "source-over";
 }
 
 /**
@@ -227,7 +195,7 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
       }
       atlasRef.current = img;
       if (kind === "swallow") drawFrame(ctx, img, cell, SWALLOW.columns, 0);
-      else if (kind === "bird-card") drawBirdCard(ctx, img, cell, 0);
+      else if (kind === "bird-card") drawFrame(ctx, img, cell, BIRD_CARD.columns, 0);
       else drawBloom(ctx, img, cell, BLOOM_FROM);
       setReady(true);
     };
@@ -300,7 +268,7 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
     };
   }, [kind, ready, visible, phase, cell]);
 
-  // Chim cầm biển: hai cánh xoay liên tục, dừng khi ra khỏi màn hình hoặc chuyển tab.
+  // Chim cầm biển: đập cánh lặp mãi, dừng khi ra khỏi màn hình hoặc chuyển tab.
   useEffect(() => {
     if (kind !== "bird-card" || !ready) return;
     const node = wrapRef.current;
@@ -309,10 +277,15 @@ export function MotionArt({ kind, art, atlas, poster, sizes, priority, phase = 0
     if (!node || !ctx || !img || prefersReducedMotion()) return; // đứng yên, cánh giương
 
     let raf = 0;
+    let lastFrame = -1;
     const tick = (now: number) => {
       raf = 0;
       const p = (now / BIRD_CARD.cycleMs + phase) % 1;
-      drawBirdCard(ctx, img, cell, p);
+      const frame = BIRD_CARD.sequence[Math.floor(p * BIRD_CARD.sequence.length)];
+      if (frame !== lastFrame) {
+        lastFrame = frame;
+        drawFrame(ctx, img, cell, BIRD_CARD.columns, frame);
+      }
       node.style.transform = `translateY(${(-BIRD_CARD.bob * Math.cos(2 * Math.PI * p)).toFixed(3)}%)`;
       if (visible && !document.hidden) raf = requestAnimationFrame(tick);
     };

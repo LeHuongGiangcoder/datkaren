@@ -15,9 +15,9 @@ export function Venue() {
       labelledBy="venue-title"
       decorContent={{
         /* Chữ trên biển bay và nhấp nhô cùng chim. Tấm biển hơi nghiêng lên
-           bên phải (~4°), chữ nghiêng theo. */
+           bên phải (~2°), chữ nghiêng theo. */
         "bird-card": (
-          <span className="absolute left-[51.1%] top-[81.8%] -translate-x-1/2 -translate-y-1/2 -rotate-4 whitespace-nowrap font-display text-art-lg text-crimson">
+          <span className="absolute left-[50.6%] top-[83%] -translate-x-1/2 -translate-y-1/2 -rotate-2 whitespace-nowrap font-display text-art-lg text-crimson">
             {venueInfo.sign}
           </span>
         ),
